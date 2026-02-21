@@ -1,0 +1,3180 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CRM - Instituto Universitario ENCIP</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary: #1e3a8a;
+            --primary-light: #3b82f6;
+            --secondary: #0ea5e9;
+            --accent: #06b6d4;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --dark: #1e293b;
+            --light: #f8fafc;
+            --gray: #64748b;
+            --folder-blue: #1e40af;
+            --folder-red: #dc2626;
+            --folder-green: #059669;
+            --folder-beige: #d97706;
+            --folder-purple: #7c3aed;
+            --calendar-escolar: linear-gradient(135deg, #e0f2fe 0%, #dbeafe 100%);
+            --calendar-inscripciones: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+            min-height: 100vh;
+            color: var(--dark);
+        }
+        .sidebar {
+            position: fixed;
+            left: 0;
+            top: 0;
+            width: 280px;
+            height: 100vh;
+            background: linear-gradient(180deg, var(--primary) 0%, #0f172a 100%);
+            padding: 20px 0;
+            overflow-y: auto;
+            z-index: 1000;
+            transition: all 0.3s ease;
+        }
+        .sidebar-header {
+            text-align: center;
+            padding: 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .sidebar-header .logo {
+            width: 80px;
+            height: 80px;
+            background: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 15px;
+            font-size: 2rem;
+            color: var(--primary);
+        }
+        .sidebar-header h1 {
+            color: white;
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+        .sidebar-header p {
+            color: rgba(255,255,255,0.7);
+            font-size: 0.75rem;
+            margin-top: 5px;
+        }
+        .nav-menu { padding: 20px 0; }
+        .nav-item {
+            display: flex;
+            align-items: center;
+            padding: 15px 25px;
+            color: rgba(255,255,255,0.8);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-left: 4px solid transparent;
+        }
+        .nav-item:hover, .nav-item.active {
+            background: rgba(255,255,255,0.1);
+            color: white;
+            border-left-color: var(--accent);
+        }
+        .nav-item i { width: 30px; font-size: 1.1rem; }
+        .nav-item span { font-size: 0.9rem; font-weight: 500; }
+        .main-content {
+            margin-left: 280px;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .header {
+            background: white;
+            padding: 20px 30px;
+            border-radius: 15px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        .header h2 { color: var(--primary); font-size: 1.5rem; }
+        .header-actions { display: flex; gap: 15px; align-items: center; flex-wrap: wrap; }
+        .search-box { position: relative; }
+        .search-box input {
+            padding: 12px 20px 12px 45px;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            width: 300px;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+        }
+        .search-box input:focus { outline: none; border-color: var(--primary-light); }
+        .search-box i { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: var(--gray); }
+        .btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s ease;
+        }
+        .btn-primary { background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%); color: white; }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(30, 58, 138, 0.3); }
+        .btn-success { background: linear-gradient(135deg, var(--success) 0%, #34d399 100%); color: white; }
+        .btn-danger { background: linear-gradient(135deg, var(--danger) 0%, #f87171 100%); color: white; }
+        .btn-info { background: linear-gradient(135deg, var(--secondary) 0%, var(--accent) 100%); color: white; }
+        .btn-warning { background: linear-gradient(135deg, var(--warning) 0%, #fbbf24 100%); color: white; }
+        .btn-secondary { background: #e2e8f0; color: var(--dark); }
+        .btn-secondary:hover { background: #cbd5e1; }
+        .btn-toggle {
+            padding: 10px 20px;
+            border: 2px solid var(--primary-light);
+            background: white;
+            color: var(--primary);
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        .btn-toggle.active {
+            background: var(--primary);
+            color: white;
+        }
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+        .stat-card {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            transition: all 0.3s ease;
+        }
+        .stat-card:hover { transform: translateY(-5px); box-shadow: 0 8px 30px rgba(0,0,0,0.12); }
+        .stat-icon { width: 60px; height: 60px; border-radius: 15px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; color: white; }
+        .stat-icon.blue { background: linear-gradient(135deg, var(--primary), var(--primary-light)); }
+        .stat-icon.green { background: linear-gradient(135deg, var(--success), #34d399); }
+        .stat-icon.orange { background: linear-gradient(135deg, var(--warning), #fbbf24); }
+        .stat-icon.purple { background: linear-gradient(135deg, var(--folder-purple), #a78bfa); }
+        .stat-icon.red { background: linear-gradient(135deg, var(--danger), #f87171); }
+        .stat-info h3 { font-size: 2rem; color: var(--dark); }
+        .stat-info p { color: var(--gray); font-size: 0.9rem; }
+        .content-section { display: none; animation: fadeIn 0.4s ease; }
+        .content-section.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .section-card {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            padding: 30px;
+            margin-bottom: 25px;
+        }
+        .section-title { color: var(--primary); font-size: 1.3rem; margin-bottom: 20px; display: flex; align-items: center; gap: 10px; }
+        .section-title i { color: var(--accent); }
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; margin-bottom: 8px; color: var(--dark); font-weight: 500; font-size: 0.9rem; }
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            font-family: 'Poppins', sans-serif;
+            transition: all 0.3s ease;
+        }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus { outline: none; border-color: var(--primary-light); }
+        .form-group textarea { resize: vertical; min-height: 100px; }
+        .checkbox-group { display: flex; flex-wrap: wrap; gap: 15px; }
+        .checkbox-item { display: flex; align-items: center; gap: 8px; padding: 10px 15px; background: #f1f5f9; border-radius: 8px; cursor: pointer; transition: all 0.3s ease; }
+        .checkbox-item:hover { background: #e2e8f0; }
+        .checkbox-item.checked { background: #dbeafe; border: 2px solid var(--primary-light); }
+        .table-container { overflow-x: auto; }
+        .data-table { width: 100%; border-collapse: collapse; }
+        .data-table th, .data-table td { padding: 15px; text-align: left; border-bottom: 1px solid #e2e8f0; }
+        .data-table th { background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%); color: white; font-weight: 500; }
+        .data-table tr:hover { background: #f8fafc; }
+        .calendar-container-escolar { background: var(--calendar-escolar); border-radius: 15px; padding: 20px; border: 2px solid #bfdbfe; }
+        .calendar-container-inscripciones { background: var(--calendar-inscripciones); border-radius: 15px; padding: 20px; border: 2px solid #fbbf24; }
+        .calendar-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .calendar-header h3 { color: var(--primary); }
+        .calendar-nav { display: flex; gap: 10px; }
+        .calendar-nav button { width: 40px; height: 40px; border: none; background: var(--primary); color: white; border-radius: 10px; cursor: pointer; transition: all 0.3s ease; }
+        .calendar-nav button:hover { background: var(--primary-light); }
+        .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; }
+        .calendar-day-header { text-align: center; padding: 10px; font-weight: 600; color: var(--primary); background: rgba(255,255,255,0.7); border-radius: 8px; }
+        .calendar-day { min-height: 100px; padding: 10px; border: 2px solid rgba(255,255,255,0.5); border-radius: 10px; cursor: pointer; transition: all 0.3s ease; background: rgba(255,255,255,0.8); position: relative; }
+        .calendar-day:hover { border-color: var(--primary-light); background: white; }
+        .calendar-day.other-month { background: rgba(255,255,255,0.4); color: #94a3b8; }
+        .calendar-day.today { border-color: var(--primary); background: white; box-shadow: 0 0 10px rgba(59, 130, 246, 0.3); }
+        .calendar-day-number { font-weight: 600; margin-bottom: 5px; }
+        .calendar-event { font-size: 0.7rem; padding: 3px 6px; border-radius: 4px; margin-bottom: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+        .calendar-event.inscription { background: #dbeafe; color: var(--primary); }
+        .calendar-event.course { background: #d1fae5; color: var(--success); }
+        .calendar-event.document { background: #fef3c7; color: #d97706; }
+        .calendar-event.payment { background: #fecaca; color: var(--danger); }
+        .calendar-event:hover { opacity: 0.8; }
+        .requirement-card { border-radius: 15px; padding: 25px; margin-bottom: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        .requirement-card.blue { background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%); border-left: 5px solid var(--folder-blue); }
+        .requirement-card.red { background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%); border-left: 5px solid var(--folder-red); }
+        .requirement-card.green { background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%); border-left: 5px solid var(--folder-green); }
+        .requirement-card.beige { background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%); border-left: 5px solid var(--folder-beige); }
+        .requirement-card h4 { font-size: 1.1rem; margin-bottom: 15px; display: flex; align-items: center; gap: 10px; }
+        .requirement-card.blue h4 { color: var(--folder-blue); }
+        .requirement-card.red h4 { color: var(--folder-red); }
+        .requirement-card.green h4 { color: var(--folder-green); }
+        .requirement-card.beige h4 { color: var(--folder-beige); }
+        .requirement-card ul { list-style: none; padding: 0; }
+        .requirement-card li { padding: 8px 0; font-size: 0.9rem; display: flex; align-items: flex-start; gap: 10px; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 2000; justify-content: center; align-items: center; }
+        .modal.active { display: flex; }
+        .modal-content { background: white; border-radius: 20px; width: 90%; max-width: 700px; max-height: 90vh; overflow-y: auto; animation: modalSlide 0.3s ease; }
+        .modal-content.large { max-width: 1000px; }
+        .modal-content.xlarge { max-width: 1200px; }
+        @keyframes modalSlide { from { transform: translateY(-50px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        .modal-header { padding: 25px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; }
+        .modal-header h3 { color: var(--primary); }
+        .modal-close { width: 40px; height: 40px; border: none; background: #f1f5f9; border-radius: 10px; cursor: pointer; font-size: 1.2rem; transition: all 0.3s ease; }
+        .modal-close:hover { background: #e2e8f0; }
+        .modal-body { padding: 25px; }
+        .modal-footer { padding: 20px 25px; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end; gap: 10px; }
+        .tabs { display: flex; gap: 5px; margin-bottom: 25px; background: #f1f5f9; padding: 5px; border-radius: 12px; flex-wrap: wrap; }
+        .tab { padding: 12px 25px; border: none; background: transparent; border-radius: 10px; cursor: pointer; font-weight: 500; transition: all 0.3s ease; }
+        .tab.active { background: white; color: var(--primary); box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .export-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 25px; }
+        .export-card { background: white; padding: 25px; border-radius: 15px; text-align: center; cursor: pointer; transition: all 0.3s ease; border: 2px solid transparent; }
+        .export-card:hover { border-color: var(--primary-light); transform: translateY(-5px); box-shadow: 0 8px 30px rgba(0,0,0,0.12); }
+        .export-card i { font-size: 2.5rem; color: var(--primary); margin-bottom: 15px; }
+        .export-card h4 { color: var(--dark); margin-bottom: 5px; }
+        .export-card p { color: var(--gray); font-size: 0.85rem; }
+        .message-preview { background: #f8fafc; padding: 20px; border-radius: 15px; margin-top: 20px; border: 2px dashed #cbd5e1; }
+        .message-preview h4 { color: var(--primary); margin-bottom: 15px; }
+        .message-text { background: white; padding: 20px; border-radius: 10px; font-size: 0.95rem; line-height: 1.8; white-space: pre-wrap; }
+        .toast-container { position: fixed; top: 20px; right: 20px; z-index: 3000; }
+        .toast { background: white; padding: 15px 25px; border-radius: 10px; box-shadow: 0 8px 30px rgba(0,0,0,0.15); display: flex; align-items: center; gap: 15px; margin-bottom: 10px; animation: toastSlide 0.3s ease; }
+        @keyframes toastSlide { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        .toast.success { border-left: 4px solid var(--success); }
+        .toast.error { border-left: 4px solid var(--danger); }
+        .toast i { font-size: 1.2rem; }
+        .toast.success i { color: var(--success); }
+        .toast.error i { color: var(--danger); }
+        .badge { display: inline-block; padding: 5px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: 500; }
+        .badge-primary { background: #dbeafe; color: var(--primary); }
+        .badge-success { background: #d1fae5; color: var(--success); }
+        .badge-danger { background: #fee2e2; color: var(--danger); }
+        .badge-warning { background: #fef3c7; color: #d97706; }
+        .program-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 25px; }
+        .program-card { background: white; border-radius: 20px; padding: 30px; box-shadow: 0 8px 30px rgba(0,0,0,0.1); transition: all 0.3s ease; border: 2px solid transparent; }
+        .program-card:hover { border-color: var(--primary-light); transform: translateY(-5px); box-shadow: 0 12px 40px rgba(0,0,0,0.15); }
+        .program-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; }
+        .program-title { color: var(--primary); font-size: 1.4rem; font-weight: 700; }
+        .program-type { font-size: 0.85rem; padding: 8px 16px; border-radius: 20px; background: linear-gradient(135deg, #e0f2fe, #dbeafe); color: var(--primary); font-weight: 600; }
+        .program-details { display: grid; grid-template-columns: 1fr; gap: 12px; margin-bottom: 20px; }
+        .program-detail { display: flex; align-items: flex-start; gap: 12px; font-size: 1rem; color: var(--dark); line-height: 1.5; }
+        .program-detail i { color: var(--accent); font-size: 1.1rem; margin-top: 3px; }
+        .program-price-section { background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%); padding: 20px; border-radius: 15px; margin: 20px 0; }
+        .program-price { font-size: 1.8rem; font-weight: 800; color: var(--success); }
+        .program-colegiatura { color: var(--dark); font-size: 1.1rem; font-weight: 600; margin-top: 8px; }
+        .program-notas { font-size: 0.95rem; color: var(--gray); margin: 15px 0; line-height: 1.6; background: #f8fafc; padding: 15px; border-radius: 10px; }
+        .program-actions { display: flex; gap: 15px; margin-top: 20px; }
+        .program-actions .btn { flex: 1; justify-content: center; padding: 12px; font-size: 1rem; font-weight: 600; }
+        .action-btns { display: flex; gap: 8px; }
+        .action-btn { width: 40px; height: 40px; border: none; border-radius: 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.3s ease; font-size: 1rem; }
+        .action-btn.edit { background: #dbeafe; color: var(--primary); }
+        .action-btn.delete { background: #fee2e2; color: var(--danger); }
+        .action-btn.view { background: #d1fae5; color: var(--success); }
+        .action-btn:hover { transform: scale(1.15); }
+        .charts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 25px; margin-bottom: 25px; }
+        .chart-card { background: white; padding: 25px; border-radius: 15px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+        .chart-card h4 { color: var(--primary); margin-bottom: 20px; font-size: 1.1rem; }
+        .chart-container { position: relative; height: 300px; }
+        .colegiatura-toggle { display: flex; gap: 10px; margin-bottom: 15px; }
+        .input-group { display: flex; align-items: stretch; }
+        .input-group-prefix {
+            padding: 12px 15px;
+            background: #f1f5f9;
+            border: 2px solid #e2e8f0;
+            border-right: none;
+            border-radius: 10px 0 0 10px;
+            font-weight: 600;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+        }
+        .input-group input {
+            border-radius: 0 10px 10px 0;
+            border-left: none;
+        }
+        .docs-checklist { display: flex; flex-direction: column; gap: 10px; }
+        .docs-checklist .checkbox-item {
+            justify-content: space-between;
+            padding: 12px 15px;
+        }
+        .docs-checklist .checkbox-item.checked {
+            background: #d1fae5;
+            border-color: var(--success);
+        }
+        .docs-checklist .doc-status {
+            font-size: 0.8rem;
+            padding: 4px 10px;
+            border-radius: 15px;
+            background: #e2e8f0;
+        }
+        .docs-checklist .checkbox-item.checked .doc-status {
+            background: var(--success);
+            color: white;
+        }
+        .registros-list { max-height: 400px; overflow-y: auto; }
+        .registro-item {
+            padding: 15px;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.3s ease;
+        }
+        .registro-item:hover { background: #f8fafc; }
+        .registro-info { flex: 1; }
+        .registro-nombre { font-weight: 600; color: var(--dark); }
+        .registro-detalles { font-size: 0.85rem; color: var(--gray); margin-top: 4px; }
+        .report-preview { background: #f8fafc; padding: 20px; border-radius: 15px; margin-top: 20px; }
+        .report-actions { display: flex; gap: 10px; margin-top: 15px; flex-wrap: wrap; }
+        .report-actions .btn { flex: 1; min-width: 120px; justify-content: center; }
+        .event-list { margin-top: 20px; }
+        .event-item {
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 4px solid;
+        }
+        .event-item.inscription { background: #dbeafe; border-color: var(--primary); }
+        .event-item.course { background: #d1fae5; border-color: var(--success); }
+        .event-item.document { background: #fef3c7; border-color: var(--warning); }
+        .event-item.payment { background: #fecaca; border-color: var(--danger); }
+        .event-info h5 { margin: 0 0 5px 0; font-size: 1rem; }
+        .event-info p { margin: 0; font-size: 0.85rem; color: var(--gray); }
+        .empty-state { text-align: center; padding: 40px; color: var(--gray); }
+        .empty-state i { font-size: 3rem; margin-bottom: 15px; color: #cbd5e1; }
+        
+        /* NUEVOS ESTILOS PARA MEJORAS */
+        .form-section {
+            background: #f8fafc;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 25px;
+            border: 2px solid #e2e8f0;
+        }
+        .form-section h4 {
+            color: var(--primary);
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #e2e8f0;
+        }
+        .inscripciones-table-modal {
+            max-height: 500px;
+            overflow-y: auto;
+        }
+        .btn-ver-inscripciones {
+            background: linear-gradient(135deg, var(--secondary) 0%, var(--accent) 100%);
+            color: white;
+        }
+        .btn-ver-inscripciones:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(14, 165, 233, 0.3);
+        }
+        @media (max-width: 1024px) {
+            .sidebar { width: 80px; }
+            .sidebar-header h1, .sidebar-header p, .nav-item span { display: none; }
+            .main-content { margin-left: 80px; }
+            .nav-item { justify-content: center; padding: 15px; }
+            .nav-item i { width: auto; }
+            .charts-grid { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 768px) {
+            .header { flex-direction: column; gap: 15px; }
+            .search-box input { width: 100%; }
+            .form-grid { grid-template-columns: 1fr; }
+            .program-grid { grid-template-columns: 1fr; }
+            .charts-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+<base target="_blank">
+</head>
+<body>
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <div class="logo"><i class="fas fa-graduation-cap"></i></div>
+            <h1>Instituto Universitario ENCIP</h1>
+            <p>Somos una institución educativa comprometida con la sociedad</p>
+        </div>
+        <nav class="nav-menu">
+            <div class="nav-item active" onclick="showSection('dashboard', this)"><i class="fas fa-home"></i><span>Dashboard</span></div>
+            <div class="nav-item" onclick="showSection('inscripcion', this)"><i class="fas fa-file-signature"></i><span>Formato de Inscripción</span></div>
+            <div class="nav-item" onclick="showSection('alumnos', this)"><i class="fas fa-users"></i><span>Alumnos</span></div>
+            <div class="nav-item" onclick="showSection('documentos', this)"><i class="fas fa-folder-open"></i><span>Recepción de Documentos</span></div>
+            <div class="nav-item" onclick="showSection('requisitos', this)"><i class="fas fa-clipboard-check"></i><span>Requisitos de Inscripción</span></div>
+            <div class="nav-item" onclick="showSection('niveles', this)"><i class="fas fa-layer-group"></i><span>Niveles Académicos</span></div>
+            <div class="nav-item" onclick="showSection('calendario-escolar', this)"><i class="fas fa-calendar-alt"></i><span>Calendario Escolar</span></div>
+            <div class="nav-item" onclick="showSection('calendario-inscripciones', this)"><i class="fas fa-calendar-check"></i><span>Calendario de Inscripciones</span></div>
+            <div class="nav-item" onclick="showSection('marketing', this)"><i class="fas fa-chart-line"></i><span>Marketing y Reportes</span></div>
+            <div class="nav-item" onclick="showSection('propuestas', this)"><i class="fas fa-paper-plane"></i><span>Propuestas</span></div>
+        </nav>
+    </aside>
+    <main class="main-content">
+        <header class="header">
+            <h2 id="page-title"><i class="fas fa-home"></i> Dashboard</h2>
+            <div class="header-actions">
+                <div class="search-box"><i class="fas fa-search"></i><input type="text" id="globalSearch" placeholder="Buscar registros..." onkeyup="searchGlobal()"></div>
+                <button class="btn btn-primary" onclick="openModal('inscripcionModal')"><i class="fas fa-plus"></i> Nueva Inscripción</button>
+            </div>
+        </header>
+
+        <!-- DASHBOARD SECTION -->
+        <section id="dashboard" class="content-section active">
+            <div class="cards-grid">
+                <div class="stat-card"><div class="stat-icon blue"><i class="fas fa-users"></i></div><div class="stat-info"><h3 id="totalAlumnos">0</h3><p>Total de Alumnos</p></div></div>
+                <div class="stat-card"><div class="stat-icon green"><i class="fas fa-user-check"></i></div><div class="stat-info"><h3 id="inscripcionesMes">0</h3><p>Inscripciones este mes</p></div></div>
+                <div class="stat-card"><div class="stat-icon orange"><i class="fas fa-dollar-sign"></i></div><div class="stat-info"><h3 id="ingresosMes">$0</h3><p>Ingresos este mes</p></div></div>
+                <div class="stat-card"><div class="stat-icon purple"><i class="fas fa-book"></i></div><div class="stat-info"><h3 id="totalProgramas">0</h3><p>Programas Activos</p></div></div>
+                <div class="stat-card"><div class="stat-icon red"><i class="fas fa-user-times"></i></div><div class="stat-info"><h3 id="bajasMes">0</h3><p>Bajas este mes</p></div></div>
+                <div class="stat-card"><div class="stat-icon" style="background: linear-gradient(135deg, #8b5cf6, #a78bfa);"><i class="fas fa-star"></i></div><div class="stat-info"><h3 id="nuevosCursos">0</h3><p>Nuevos Cursos</p></div></div>
+            </div>
+
+            <div class="charts-grid">
+                <div class="chart-card">
+                    <h4><i class="fas fa-chart-bar"></i> Inscripciones vs Bajas (Últimos 6 meses)</h4>
+                    <div class="chart-container"><canvas id="chartInscripcionesBajas"></canvas></div>
+                </div>
+                <div class="chart-card">
+                    <h4><i class="fas fa-chart-pie"></i> Distribución por Programa</h4>
+                    <div class="chart-container"><canvas id="chartProgramas"></canvas></div>
+                </div>
+                <div class="chart-card">
+                    <h4><i class="fas fa-chart-line"></i> Ingresos Mensuales</h4>
+                    <div class="chart-container"><canvas id="chartIngresos"></canvas></div>
+                </div>
+                <div class="chart-card">
+                    <h4><i class="fas fa-chart-area"></i> Comparativa Anual</h4>
+                    <div class="chart-container"><canvas id="chartComparativa"></canvas></div>
+                </div>
+            </div>
+
+            <div class="section-card">
+                <h3 class="section-title"><i class="fas fa-list"></i> Últimas Inscripciones</h3>
+                <div class="table-container">
+                    <table class="data-table" id="dashboardTable">
+                        <thead><tr><th>Nombre</th><th>Programa</th><th>Fecha</th><th>Teléfono</th><th>Estado</th><th>Acciones</th></tr></thead>
+                        <tbody id="dashboardTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- INSCRIPCION SECTION - MEJORADO -->
+        <section id="inscripcion" class="content-section">
+            <div class="section-card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px;">
+                    <h3 class="section-title" style="margin: 0;"><i class="fas fa-file-signature"></i> Formato de Inscripción</h3>
+                    <div style="display: flex; gap: 10px;">
+                        <button class="btn btn-ver-inscripciones" onclick="openModal('verInscripcionesModal')"><i class="fas fa-list"></i> Ver Inscripciones</button>
+                        <button class="btn btn-primary" onclick="nuevaInscripcion()"><i class="fas fa-plus"></i> Nueva Inscripción</button>
+                    </div>
+                </div>
+                
+                <form id="inscripcionForm" onsubmit="saveInscripcion(event)">
+                    <input type="hidden" id="inscripcionEditId">
+                    
+                    <!-- SECCIÓN 1: DATOS PERSONALES -->
+                    <div class="form-section">
+                        <h4><i class="fas fa-user"></i> Datos Personales</h4>
+                        <div class="form-grid">
+                            <div class="form-group"><label><i class="fas fa-user"></i> Nombre del Alumno *</label><input type="text" name="nombreAlumno" id="insNombreAlumno" required placeholder="Nombre completo"></div>
+                            <div class="form-group"><label><i class="fas fa-calendar"></i> Fecha *</label><input type="date" name="fecha" id="insFecha" required></div>
+                            <div class="form-group"><label><i class="fas fa-birthday-cake"></i> Edad</label><input type="number" name="edad" id="insEdad" placeholder="Edad"></div>
+                            <div class="form-group"><label><i class="fas fa-home"></i> Dirección</label><input type="text" name="direccion" id="insDireccion" placeholder="Dirección completa"></div>
+                            <div class="form-group"><label><i class="fas fa-phone"></i> Teléfono Alumno</label><input type="tel" name="telefono" id="insTelefono" placeholder="Teléfono de contacto"></div>
+                            <div class="form-group"><label><i class="fas fa-birthday-cake"></i> Fecha de Nacimiento</label><input type="date" name="fechaNacimiento" id="insFechaNacimiento"></div>
+                            <div class="form-group"><label><i class="fas fa-user-tie"></i> Nombre del Padre o Tutor</label><input type="text" name="nombreTutor" id="insNombreTutor" placeholder="Nombre del tutor"></div>
+                            <div class="form-group"><label><i class="fas fa-phone"></i> Teléfono del Padre o Tutor</label><input type="tel" name="telefonoTutor" id="insTelefonoTutor" placeholder="Teléfono del tutor"></div>
+                        </div>
+                        
+                        <h4 style="margin: 25px 0 15px; color: var(--primary);"><i class="fas fa-heart"></i> Estado Civil</h4>
+                        <div class="checkbox-group">
+                            <div class="checkbox-item"><input type="radio" name="estadoCivil" value="Soltero" id="soltero"><label for="soltero">Soltero</label></div>
+                            <div class="checkbox-item"><input type="radio" name="estadoCivil" value="Casado" id="casado"><label for="casado">Casado</label></div>
+                            <div class="checkbox-item"><input type="radio" name="estadoCivil" value="Divorciado" id="divorciado"><label for="divorciado">Divorciado</label></div>
+                        </div>
+                    </div>
+                    
+                    <!-- SECCIÓN 2: PROGRAMA Y NIVEL - SINCRONIZADO CON NIVELES ACADÉMICOS -->
+                    <div class="form-section">
+                        <h4><i class="fas fa-graduation-cap"></i> Programa Académico</h4>
+                        <div class="form-grid">
+                            <div class="form-group" style="grid-column: span 2;">
+                                <label><i class="fas fa-layer-group"></i> Sistema / Nivel Académico *</label>
+                                <select name="sistemaNivel" id="insSistemaNivel" required onchange="actualizarProgramasPorNivel()">
+                                    <option value="">Selecciona un nivel...</option>
+                                    <!-- Se llena dinámicamente desde los programas guardados -->
+                                </select>
+                            </div>
+                            <div class="form-group" style="grid-column: span 2;">
+                                <label><i class="fas fa-graduation-cap"></i> Programa Específico *</label>
+                                <select name="programaEspecifico" id="insProgramaEspecifico" required>
+                                    <option value="">Primero selecciona un nivel...</option>
+                                    <!-- Se llena dinámicamente según el nivel seleccionado -->
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <h4 style="margin: 25px 0 15px; color: var(--primary);"><i class="fas fa-bullhorn"></i> ¿Cómo te enteraste de la escuela?</h4>
+                        <div class="checkbox-group">
+                            <div class="checkbox-item"><input type="checkbox" name="enteraste" value="Volante" id="volante"><label for="volante">Volante</label></div>
+                            <div class="checkbox-item"><input type="checkbox" name="enteraste" value="Recomendación" id="recomendacion"><label for="recomendacion">Recomendación</label></div>
+                            <div class="checkbox-item"><input type="checkbox" name="enteraste" value="Al pasar frente al edificio" id="edificio"><label for="edificio">Al pasar frente al edificio</label></div>
+                            <div class="checkbox-item"><input type="checkbox" name="enteraste" value="Facebook" id="facebook"><label for="facebook">Facebook</label></div>
+                            <div class="checkbox-item"><input type="checkbox" name="enteraste" value="Instagram" id="instagram"><label for="instagram">Instagram</label></div>
+                            <div class="checkbox-item"><input type="checkbox" name="enteraste" value="Otro" id="otroEnteraste"><label for="otroEnteraste">Otro</label></div>
+                        </div>
+                    </div>
+                    
+                    <!-- SECCIÓN 3: HORARIO -->
+                    <div class="form-section">
+                        <h4><i class="fas fa-clock"></i> Horario</h4>
+                        <div class="form-group">
+                            <label>Días de Clase (Selecciona los días)</label>
+                            <div class="checkbox-group">
+                                <div class="checkbox-item"><input type="checkbox" name="diasClase" value="Lunes" id="diaLunes"><label for="diaLunes">Lunes</label></div>
+                                <div class="checkbox-item"><input type="checkbox" name="diasClase" value="Martes" id="diaMartes"><label for="diaMartes">Martes</label></div>
+                                <div class="checkbox-item"><input type="checkbox" name="diasClase" value="Miércoles" id="diaMiercoles"><label for="diaMiercoles">Miércoles</label></div>
+                                <div class="checkbox-item"><input type="checkbox" name="diasClase" value="Jueves" id="diaJueves"><label for="diaJueves">Jueves</label></div>
+                                <div class="checkbox-item"><input type="checkbox" name="diasClase" value="Viernes" id="diaViernes"><label for="diaViernes">Viernes</label></div>
+                                <div class="checkbox-item"><input type="checkbox" name="diasClase" value="Sábado" id="diaSabado"><label for="diaSabado">Sábado</label></div>
+                                <div class="checkbox-item"><input type="checkbox" name="diasClase" value="Domingo" id="diaDomingo"><label for="diaDomingo">Domingo</label></div>
+                            </div>
+                        </div>
+                        <div class="form-grid" style="margin-top: 15px;">
+                            <div class="form-group">
+                                <label><i class="fas fa-clock"></i> Hora de Inicio</label>
+                                <select name="horaInicio" id="insHoraInicio">
+                                    <option value="">Selecciona hora...</option>
+                                    <option value="07:00">07:00</option>
+                                    <option value="07:30">07:30</option>
+                                    <option value="08:00">08:00</option>
+                                    <option value="08:30">08:30</option>
+                                    <option value="09:00">09:00</option>
+                                    <option value="09:30">09:30</option>
+                                    <option value="10:00">10:00</option>
+                                    <option value="10:30">10:30</option>
+                                    <option value="11:00">11:00</option>
+                                    <option value="11:30">11:30</option>
+                                    <option value="12:00">12:00</option>
+                                    <option value="12:30">12:30</option>
+                                    <option value="13:00">13:00</option>
+                                    <option value="13:30">13:30</option>
+                                    <option value="14:00">14:00</option>
+                                    <option value="14:30">14:30</option>
+                                    <option value="15:00">15:00</option>
+                                    <option value="15:30">15:30</option>
+                                    <option value="16:00">16:00</option>
+                                    <option value="16:30">16:30</option>
+                                    <option value="17:00">17:00</option>
+                                    <option value="17:30">17:30</option>
+                                    <option value="18:00">18:00</option>
+                                    <option value="18:30">18:30</option>
+                                    <option value="19:00">19:00</option>
+                                    <option value="19:30">19:30</option>
+                                    <option value="20:00">20:00</option>
+                                    <option value="20:30">20:30</option>
+                                    <option value="21:00">21:00</option>
+                                    <option value="21:30">21:30</option>
+                                    <option value="22:00">22:00</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label><i class="fas fa-clock"></i> Hora de Fin</label>
+                                <select name="horaFin" id="insHoraFin">
+                                    <option value="">Selecciona hora...</option>
+                                    <option value="07:00">07:00</option>
+                                    <option value="07:30">07:30</option>
+                                    <option value="08:00">08:00</option>
+                                    <option value="08:30">08:30</option>
+                                    <option value="09:00">09:00</option>
+                                    <option value="09:30">09:30</option>
+                                    <option value="10:00">10:00</option>
+                                    <option value="10:30">10:30</option>
+                                    <option value="11:00">11:00</option>
+                                    <option value="11:30">11:30</option>
+                                    <option value="12:00">12:00</option>
+                                    <option value="12:30">12:30</option>
+                                    <option value="13:00">13:00</option>
+                                    <option value="13:30">13:30</option>
+                                    <option value="14:00">14:00</option>
+                                    <option value="14:30">14:30</option>
+                                    <option value="15:00">15:00</option>
+                                    <option value="15:30">15:30</option>
+                                    <option value="16:00">16:00</option>
+                                    <option value="16:30">16:30</option>
+                                    <option value="17:00">17:00</option>
+                                    <option value="17:30">17:30</option>
+                                    <option value="18:00">18:00</option>
+                                    <option value="18:30">18:30</option>
+                                    <option value="19:00">19:00</option>
+                                    <option value="19:30">19:30</option>
+                                    <option value="20:00">20:00</option>
+                                    <option value="20:30">20:30</option>
+                                    <option value="21:00">21:00</option>
+                                    <option value="21:30">21:30</option>
+                                    <option value="22:00">22:00</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label><i class="fas fa-calendar-week"></i> Semana de Inicio</label>
+                                <select name="semanaInicio" id="insSemanaInicio">
+                                    <option value="">Selecciona semana...</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label><i class="fas fa-play"></i> Fecha Inicio *</label>
+                                <input type="date" name="fechaInicio" id="insFechaInicio" required>
+                            </div>
+                            <div class="form-group">
+                                <label><i class="fas fa-flag-checkered"></i> Fecha Fin</label>
+                                <input type="date" name="fechaFin" id="insFechaFin">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- SECCIÓN 4: PAGOS -->
+                    <div class="form-section">
+                        <h4><i class="fas fa-dollar-sign"></i> Información de Pagos</h4>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label><i class="fas fa-money-bill"></i> Inscripción</label>
+                                <div class="input-group">
+                                    <span class="input-group-prefix">$</span>
+                                    <input type="number" name="inscripcionPago" id="insInscripcionPago" placeholder="Monto">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label><i class="fas fa-credit-card"></i> Colegiatura</label>
+                                <div class="input-group">
+                                    <span class="input-group-prefix">$</span>
+                                    <input type="number" name="colegiatura" id="insColegiatura" placeholder="Monto">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label><i class="fas fa-money-check-alt"></i> Pagó</label>
+                                <div class="input-group">
+                                    <span class="input-group-prefix">$</span>
+                                    <input type="number" name="pago" id="insPago" placeholder="Cantidad pagada">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label><i class="fas fa-calculator"></i> Resta</label>
+                                <div class="input-group">
+                                    <span class="input-group-prefix">$</span>
+                                    <input type="number" name="resta" id="insResta" placeholder="Cantidad restante">
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <h4 style="margin: 25px 0 15px; color: var(--primary);"><i class="fas fa-comment"></i> Por Concepto de</h4>
+                        <div class="checkbox-group">
+                            <div class="checkbox-item"><input type="checkbox" name="conceptoPago" value="Colegiatura" id="conceptoColegiatura"><label for="conceptoColegiatura">Colegiatura</label></div>
+                            <div class="checkbox-item"><input type="checkbox" name="conceptoPago" value="Inscripción" id="conceptoInscripcion"><label for="conceptoInscripcion">Inscripción</label></div>
+                            <div class="checkbox-item"><input type="checkbox" name="conceptoPago" value="Reinscripción" id="conceptoReinscripcion"><label for="conceptoReinscripcion">Reinscripción</label></div>
+                            <div class="checkbox-item"><input type="checkbox" name="conceptoPago" value="Material de apoyo" id="conceptoMaterial"><label for="conceptoMaterial">Material de apoyo</label></div>
+                            <div class="checkbox-item"><input type="checkbox" name="conceptoPago" value="Libro Digital" id="conceptoLibro"><label for="conceptoLibro">Libro Digital</label></div>
+                            <div class="checkbox-item"><input type="checkbox" name="conceptoPago" value="Certificado" id="conceptoCertificado"><label for="conceptoCertificado">Certificado</label></div>
+                            <div class="checkbox-item"><input type="checkbox" name="conceptoPago" value="Exámenes" id="conceptoExamenes"><label for="conceptoExamenes">Exámenes</label></div>
+                            <div class="checkbox-item"><input type="checkbox" name="conceptoPago" value="Gestoría" id="conceptoGestoria"><label for="conceptoGestoria">Gestoría</label></div>
+                            <div class="checkbox-item"><input type="checkbox" name="conceptoPago" value="Examen" id="conceptoExamen"><label for="conceptoExamen">Examen</label></div>
+                            <div class="checkbox-item"><input type="checkbox" name="conceptoPago" value="Guía de Estudio" id="conceptoGuia"><label for="conceptoGuia">Guía de Estudio</label></div>
+                            <div class="checkbox-item"><input type="checkbox" name="conceptoPago" value="Otro" id="conceptoOtro"><label for="conceptoOtro">Otro</label></div>
+                        </div>
+                    </div>
+                    
+                    <!-- SECCIÓN 5: DOCUMENTACIÓN -->
+                    <div class="form-section">
+                        <h4><i class="fas fa-file-alt"></i> Documentación</h4>
+                        <div class="checkbox-group">
+                            <div class="checkbox-item"><input type="checkbox" name="documentacion" value="Acta de Nacimiento" id="acta"><label for="acta">Acta de Nacimiento</label></div>
+                            <div class="checkbox-item"><input type="checkbox" name="documentacion" value="Certificado de Primaria" id="certPrimaria"><label for="certPrimaria">Certificado de Primaria</label></div>
+                            <div class="checkbox-item"><input type="checkbox" name="documentacion" value="Fotografías" id="fotos"><label for="fotos">Fotografías</label></div>
+                            <div class="checkbox-item"><input type="checkbox" name="documentacion" value="Comprobante de Domicilio" id="compDomicilio"><label for="compDomicilio">Comprobante de Domicilio</label></div>
+                            <div class="checkbox-item"><input type="checkbox" name="documentacion" value="Credencial de Elector" id="ine"><label for="ine">Credencial de Elector (INE)</label></div>
+                            <div class="checkbox-item"><input type="checkbox" name="documentacion" value="Otro" id="otroDoc"><label for="otroDoc">Otro</label></div>
+                            <div class="checkbox-item"><input type="checkbox" name="documentacion" value="Certificado de Secundaria" id="certSecundaria"><label for="certSecundaria">Certificado de Secundaria</label></div>
+                            <div class="checkbox-item"><input type="checkbox" name="documentacion" value="CURP" id="curp"><label for="curp">CURP</label></div>
+                        </div>
+                    </div>
+
+                    <div style="margin-top: 25px; text-align: right;">
+                        <button type="button" class="btn btn-secondary" onclick="limpiarFormularioInscripcion()" style="margin-right: 10px;"><i class="fas fa-eraser"></i> Limpiar</button>
+                        <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Guardar Inscripción</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- ALUMNOS SECTION -->
+        <section id="alumnos" class="content-section">
+            <div class="section-card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px;">
+                    <h3 class="section-title" style="margin: 0;"><i class="fas fa-users"></i> Gestión de Alumnos</h3>
+                    <button class="btn btn-primary" onclick="openModal('alumnoModal')"><i class="fas fa-plus"></i> Nuevo Alumno</button>
+                </div>
+                <div class="table-container">
+                    <table class="data-table" id="alumnosTable">
+                        <thead>
+                            <tr>
+                                <th>Matrícula</th>
+                                <th>Nombre</th>
+                                <th>Nivel Académico</th>
+                                <th>Programa</th>
+                                <th>Teléfono</th>
+                                <th>Estado</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="alumnosTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- DOCUMENTOS SECTION -->
+        <section id="documentos" class="content-section">
+            <div class="section-card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px;">
+                    <h3 class="section-title" style="margin: 0;"><i class="fas fa-folder-open"></i> Recepción de Documentos</h3>
+                    <button class="btn btn-primary" onclick="nuevoDocumento()"><i class="fas fa-plus"></i> Nueva Recepción</button>
+                </div>
+                <div class="registros-list" id="documentosList" style="margin-bottom: 25px;">
+                    <h4 style="color: var(--primary); margin-bottom: 15px;"><i class="fas fa-list-ul"></i> Documentos Recibidos</h4>
+                    <div id="documentosListContent"></div>
+                </div>
+                <form id="documentosForm" onsubmit="saveDocumentos(event)">
+                    <input type="hidden" id="documentoEditId">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label><i class="fas fa-cogs"></i> Sistema *</label>
+                            <select name="sistema" id="docSistema" required>
+                                <option value="">Selecciona sistema...</option>
+                                <!-- Se llena dinámicamente -->
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label><i class="fas fa-calendar"></i> Fecha de Recepción *</label>
+                            <input type="date" name="fechaRecepcion" id="docFechaRecepcion" required>
+                        </div>
+                        <div class="form-group">
+                            <label><i class="fas fa-id-card"></i> Matrícula *</label>
+                            <input type="text" name="matricula" id="docMatricula" placeholder="Número de matrícula" required>
+                        </div>
+                        <div class="form-group">
+                            <label><i class="fas fa-play-circle"></i> Fecha de Inicio *</label>
+                            <input type="date" name="fechaInicio" id="docFechaInicio" required>
+                        </div>
+                        <div class="form-group">
+                            <label><i class="fas fa-user"></i> Nombre del Alumno *</label>
+                            <input type="text" name="nombreAlumno" id="docNombreAlumno" placeholder="Nombre completo" required>
+                        </div>
+                        <div class="form-group">
+                            <label><i class="fas fa-phone"></i> Teléfono</label>
+                            <input type="tel" name="telefono" id="docTelefono" placeholder="Teléfono">
+                        </div>
+                        <div class="form-group">
+                            <label><i class="fas fa-exclamation-triangle"></i> Tel. Emergencia</label>
+                            <input type="tel" name="telEmergencia" id="docTelEmergencia" placeholder="Teléfono de emergencia">
+                        </div>
+                    </div>
+                    <div class="form-grid" style="margin-top: 25px;">
+                        <div class="section-card" style="background: #f8fafc;">
+                            <h4 style="color: var(--primary); margin-bottom: 15px;"><i class="fas fa-file"></i> Documentos Originales</h4>
+                            <div class="docs-checklist">
+                                <div class="checkbox-item" onclick="toggleDocCheckbox(this, 'docOriginal')">
+                                    <span><i class="fas fa-file-alt"></i> Acta de Nacimiento</span>
+                                    <input type="checkbox" name="docsOriginales" value="Acta de Nacimiento" style="display:none;">
+                                    <span class="doc-status">Pendiente</span>
+                                </div>
+                                <div class="checkbox-item" onclick="toggleDocCheckbox(this, 'docOriginal')">
+                                    <span><i class="fas fa-certificate"></i> Certificado</span>
+                                    <input type="checkbox" name="docsOriginales" value="Certificado" style="display:none;">
+                                    <span class="doc-status">Pendiente</span>
+                                </div>
+                                <div class="checkbox-item" onclick="toggleDocCheckbox(this, 'docOriginal')">
+                                    <span><i class="fas fa-id-card"></i> CURP</span>
+                                    <input type="checkbox" name="docsOriginales" value="CURP" style="display:none;">
+                                    <span class="doc-status">Pendiente</span>
+                                </div>
+                                <div class="checkbox-item" onclick="toggleDocCheckbox(this, 'docOriginal')">
+                                    <span><i class="fas fa-id-badge"></i> INE</span>
+                                    <input type="checkbox" name="docsOriginales" value="INE" style="display:none;">
+                                    <span class="doc-status">Pendiente</span>
+                                </div>
+                                <div class="checkbox-item" onclick="toggleDocCheckbox(this, 'docOriginal')">
+                                    <span><i class="fas fa-home"></i> Comprobante de Domicilio</span>
+                                    <input type="checkbox" name="docsOriginales" value="Comprobante de Domicilio" style="display:none;">
+                                    <span class="doc-status">Pendiente</span>
+                                </div>
+                                <div class="checkbox-item" onclick="toggleDocCheckbox(this, 'docOriginal')">
+                                    <span><i class="fas fa-camera"></i> Fotografías</span>
+                                    <input type="checkbox" name="docsOriginales" value="Fotografías" style="display:none;">
+                                    <span class="doc-status">Pendiente</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="section-card" style="background: #f8fafc;">
+                            <h4 style="color: var(--primary); margin-bottom: 15px;"><i class="fas fa-copy"></i> Documentos Copia</h4>
+                            <div class="docs-checklist">
+                                <div class="checkbox-item" onclick="toggleDocCheckbox(this, 'docCopia')">
+                                    <span><i class="fas fa-file-alt"></i> Acta de Nacimiento</span>
+                                    <input type="checkbox" name="docsCopia" value="Acta de Nacimiento" style="display:none;">
+                                    <span class="doc-status">Pendiente</span>
+                                </div>
+                                <div class="checkbox-item" onclick="toggleDocCheckbox(this, 'docCopia')">
+                                    <span><i class="fas fa-certificate"></i> Certificado</span>
+                                    <input type="checkbox" name="docsCopia" value="Certificado" style="display:none;">
+                                    <span class="doc-status">Pendiente</span>
+                                </div>
+                                <div class="checkbox-item" onclick="toggleDocCheckbox(this, 'docCopia')">
+                                    <span><i class="fas fa-id-card"></i> CURP</span>
+                                    <input type="checkbox" name="docsCopia" value="CURP" style="display:none;">
+                                    <span class="doc-status">Pendiente</span>
+                                </div>
+                                <div class="checkbox-item" onclick="toggleDocCheckbox(this, 'docCopia')">
+                                    <span><i class="fas fa-id-badge"></i> INE</span>
+                                    <input type="checkbox" name="docsCopia" value="INE" style="display:none;">
+                                    <span class="doc-status">Pendiente</span>
+                                </div>
+                                <div class="checkbox-item" onclick="toggleDocCheckbox(this, 'docCopia')">
+                                    <span><i class="fas fa-home"></i> Comprobante de Domicilio</span>
+                                    <input type="checkbox" name="docsCopia" value="Comprobante de Domicilio" style="display:none;">
+                                    <span class="doc-status">Pendiente</span>
+                                </div>
+                                <div class="checkbox-item" onclick="toggleDocCheckbox(this, 'docCopia')">
+                                    <span><i class="fas fa-camera"></i> Fotografías</span>
+                                    <input type="checkbox" name="docsCopia" value="Fotografías" style="display:none;">
+                                    <span class="doc-status">Pendiente</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-group" style="margin-top: 25px;">
+                        <label><i class="fas fa-comment-alt"></i> Observaciones</label>
+                        <textarea name="observaciones" id="docObservaciones" placeholder="Observaciones adicionales..."></textarea>
+                    </div>
+                    <div style="margin-top: 25px; text-align: right;">
+                        <button type="button" class="btn btn-secondary" onclick="limpiarFormularioDocumentos()" style="margin-right: 10px;"><i class="fas fa-eraser"></i> Limpiar</button>
+                        <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Guardar Recepción</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- REQUISITOS SECTION -->
+        <section id="requisitos" class="content-section">
+            <div class="section-card">
+                <h3 class="section-title"><i class="fas fa-clipboard-check"></i> Requisitos de Inscripción</h3>
+                <p style="color: var(--gray); margin-bottom: 25px;">Cada nivel educativo tiene requisitos específicos según el color de folder asignado.</p>
+                <div class="requirement-card blue">
+                    <h4><i class="fas fa-folder"></i> PRIMARIA O SECUNDARIA - Folder Azul</h4>
+                    <ul>
+                        <li><i class="fas fa-check-circle" style="color: var(--folder-blue);"></i> <strong>Certificado Original de Primaria:</strong> Adjuntar una copia a color por ambos lados y 2 copias en blanco y negro (legibles)</li>
+                        <li><i class="fas fa-check-circle" style="color: var(--folder-blue);"></i> <strong>Acta de Nacimiento Actualizada:</strong> Original y 2 copias por ambos lados</li>
+                        <li><i class="fas fa-check-circle" style="color: var(--folder-blue);"></i> <strong>CURP Actualizada:</strong> Una copia a color y 2 en blanco y negro</li>
+                        <li><i class="fas fa-check-circle" style="color: var(--folder-blue);"></i> <strong>INE (Alumno o Tutor):</strong> 2 copias por ambos lados</li>
+                        <li><i class="fas fa-check-circle" style="color: var(--folder-blue);"></i> <strong>Comprobante de Domicilio:</strong> No mayor a 3 meses, 2 copias</li>
+                        <li><i class="fas fa-check-circle" style="color: var(--folder-blue);"></i> <strong>6 Fotografías Tamaño Infantil:</strong> Papel Mate - Blanco y negro, pelo recogido, orejas y frente descubiertas, sin barba, bigote, piercing, maquillaje, aretes, medallas, collares</li>
+                    </ul>
+                </div>
+                <div class="requirement-card red">
+                    <h4><i class="fas fa-folder"></i> PREPARATORIA ABIERTA - Folder Rojo</h4>
+                    <ul>
+                        <li><i class="fas fa-check-circle" style="color: var(--folder-red);"></i> <strong>Certificado Original de Secundaria:</strong> Adjuntar una copia a color por ambos lados y 2 copias en blanco y negro (legibles)</li>
+                        <li><i class="fas fa-check-circle" style="color: var(--folder-red);"></i> <strong>Acta de Nacimiento Actualizada:</strong> Original y 2 copias por ambos lados</li>
+                        <li><i class="fas fa-check-circle" style="color: var(--folder-red);"></i> <strong>CURP Actualizada:</strong> Una copia a color y 2 en blanco y negro</li>
+                        <li><i class="fas fa-check-circle" style="color: var(--folder-red);"></i> <strong>INE (Alumno o Tutor):</strong> 2 copias por ambos lados</li>
+                        <li><i class="fas fa-check-circle" style="color: var(--folder-red);"></i> <strong>Comprobante de Domicilio:</strong> No mayor a 3 meses, 2 copias</li>
+                        <li><i class="fas fa-check-circle" style="color: var(--folder-red);"></i> <strong>6 Fotografías Tamaño Infantil:</strong> Papel Mate - Blanco y negro, pelo recogido, orejas y frente descubiertas, sin barba, bigote, piercing, maquillaje, aretes, medallas, collares</li>
+                    </ul>
+                </div>
+                <div class="requirement-card green">
+                    <h4><i class="fas fa-folder"></i> DIPLOMADOS - Folder Verde</h4>
+                    <ul>
+                        <li><i class="fas fa-check-circle" style="color: var(--folder-green);"></i> <strong>Comprobante de Estudios:</strong> Acta de nacimiento actualizada (Original y 2 copias por ambos lados)</li>
+                        <li><i class="fas fa-check-circle" style="color: var(--folder-green);"></i> <strong>CURP Actualizada:</strong> Una copia a color y 2 en blanco y negro</li>
+                        <li><i class="fas fa-check-circle" style="color: var(--folder-green);"></i> <strong>INE (Alumno o Tutor):</strong> 2 copias por ambos lados</li>
+                        <li><i class="fas fa-check-circle" style="color: var(--folder-green);"></i> <strong>Comprobante de Domicilio:</strong> No mayor a 3 meses, 2 copias</li>
+                        <li><i class="fas fa-check-circle" style="color: var(--folder-green);"></i> <strong>6 Fotografías Tamaño Óvalo:</strong> Papel Mate - Blanco y negro, pelo recogido, orejas y frente descubiertas, sin barba, bigote, piercing, maquillaje, aretes, medallas, collares</li>
+                    </ul>
+                </div>
+                <div class="requirement-card beige">
+                    <h4><i class="fas fa-folder"></i> BACHILLERATO - Folder Beige</h4>
+                    <ul>
+                        <li><i class="fas fa-check-circle" style="color: var(--folder-beige);"></i> <strong>Certificado Original de Secundaria:</strong> Adjuntar una copia a color por ambos lados y 4 copias en blanco y negro (legibles)</li>
+                        <li><i class="fas fa-check-circle" style="color: var(--folder-beige);"></i> <strong>Acta de Nacimiento Actualizada:</strong> Original y 4 copias por ambos lados</li>
+                        <li><i class="fas fa-check-circle" style="color: var(--folder-beige);"></i> <strong>CURP Actualizada:</strong> Una copia a color y 4 en blanco y negro</li>
+                        <li><i class="fas fa-check-circle" style="color: var(--folder-beige);"></i> <strong>INE:</strong> 4 copias por ambos lados</li>
+                        <li><i class="fas fa-check-circle" style="color: var(--folder-beige);"></i> <strong>Comprobante de Domicilio:</strong> No mayor a 3 meses, 4 copias</li>
+                        <li><i class="fas fa-check-circle" style="color: var(--folder-beige);"></i> <strong>8 Fotografías Tamaño Infantil:</strong> Papel Mate - Blanco y negro, pelo recogido, orejas y frente descubiertas, sin barba, bigote, piercing, maquillaje, aretes, medallas, collares</li>
+                    </ul>
+                </div>
+                <div class="section-card" style="background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%); border-left: 5px solid #d97706;">
+                    <h4 style="color: #d97706;"><i class="fas fa-info-circle"></i> Nota Importante</h4>
+                    <p style="margin-top: 10px; font-size: 0.9rem;"><strong>Fecha límite para entrega de documentos:</strong> 5 días hábiles después de su inscripción.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- NIVELES ACADEMICOS SECTION -->
+        <section id="niveles" class="content-section">
+            <div class="section-card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px;">
+                    <h3 class="section-title" style="margin: 0;"><i class="fas fa-layer-group"></i> Niveles Académicos</h3>
+                    <button class="btn btn-primary" onclick="openModal('programaModal')"><i class="fas fa-plus"></i> Agregar Programa</button>
+                </div>
+                <div class="tabs">
+                    <button class="tab active" onclick="showTab('primaria', this)">Primaria/Secundaria</button>
+                    <button class="tab" onclick="showTab('preparatoria', this)">Preparatoria</button>
+                    <button class="tab" onclick="showTab('bachillerato', this)">Bachillerato</button>
+                    <button class="tab" onclick="showTab('diplomados', this)">Diplomados</button>
+                    <button class="tab" onclick="showTab('licenciaturas', this)">Licenciaturas</button>
+                    <button class="tab" onclick="showTab('ingenierias', this)">Ingenierías</button>
+                </div>
+                <div id="primaria" class="tab-content active"><div class="program-grid" id="primariaGrid"></div></div>
+                <div id="preparatoria" class="tab-content"><div class="program-grid" id="preparatoriaGrid"></div></div>
+                <div id="bachillerato" class="tab-content"><div class="program-grid" id="bachilleratoGrid"></div></div>
+                <div id="diplomados" class="tab-content"><div class="program-grid" id="diplomadosGrid"></div></div>
+                <div id="licenciaturas" class="tab-content"><div class="program-grid" id="licenciaturasGrid"></div></div>
+                <div id="ingenierias" class="tab-content"><div class="program-grid" id="ingenieriasGrid"></div></div>
+            </div>
+        </section>
+
+        <!-- CALENDARIO ESCOLAR SECTION -->
+        <section id="calendario-escolar" class="content-section">
+            <div class="section-card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px;">
+                    <h3 class="section-title" style="margin: 0;"><i class="fas fa-calendar-alt"></i> Calendario Escolar</h3>
+                    <button class="btn btn-primary" onclick="openModal('eventoModal')"><i class="fas fa-plus"></i> Agregar Evento</button>
+                </div>
+                <div class="calendar-container-escolar">
+                    <div class="calendar-header">
+                        <h3 id="calEscolarMes">Febrero 2026</h3>
+                        <div class="calendar-nav">
+                            <button onclick="changeMonth(-1)"><i class="fas fa-chevron-left"></i></button>
+                            <button onclick="changeMonth(1)"><i class="fas fa-chevron-right"></i></button>
+                        </div>
+                    </div>
+                    <div class="calendar-grid" id="calEscolarGrid"></div>
+                </div>
+                <div style="margin-top: 20px; display: flex; gap: 20px; flex-wrap: wrap;">
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <div style="width: 20px; height: 20px; background: #dbeafe; border-radius: 4px;"></div>
+                        <span style="font-size: 0.9rem;">Inscripción</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <div style="width: 20px; height: 20px; background: #d1fae5; border-radius: 4px;"></div>
+                        <span style="font-size: 0.9rem;">Curso/Clase</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <div style="width: 20px; height: 20px; background: #fef3c7; border-radius: 4px;"></div>
+                        <span style="font-size: 0.9rem;">Documentos</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <div style="width: 20px; height: 20px; background: #fecaca; border-radius: 4px;"></div>
+                        <span style="font-size: 0.9rem;">Pago</span>
+                    </div>
+                </div>
+                <div class="section-card" style="margin-top: 25px; background: #f8fafc;">
+                    <h4 style="color: var(--primary); margin-bottom: 15px;"><i class="fas fa-list"></i> Eventos del Mes</h4>
+                    <div id="eventosListContainer"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- CALENDARIO INSCRIPCIONES SECTION -->
+        <section id="calendario-inscripciones" class="content-section">
+            <div class="section-card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px;">
+                    <h3 class="section-title" style="margin: 0;"><i class="fas fa-calendar-check"></i> Calendario de Inscripciones</h3>
+                    <button class="btn btn-primary" onclick="openModal('inscripcionCalModal')"><i class="fas fa-plus"></i> Agregar al Calendario</button>
+                </div>
+                <div class="calendar-container-inscripciones">
+                    <div class="calendar-header">
+                        <h3 id="calInscripcionesMes">Febrero 2026</h3>
+                        <div class="calendar-nav">
+                            <button onclick="changeMonthInsc(-1)"><i class="fas fa-chevron-left"></i></button>
+                            <button onclick="changeMonthInsc(1)"><i class="fas fa-chevron-right"></i></button>
+                        </div>
+                    </div>
+                    <div class="calendar-grid" id="calInscripcionesGrid"></div>
+                </div>
+                <div class="section-card" style="margin-top: 25px; background: #f8fafc;">
+                    <h4 style="color: var(--primary); margin-bottom: 15px;"><i class="fas fa-list"></i> Inscripciones Programadas</h4>
+                    <div class="table-container">
+                        <table class="data-table" id="calInscripcionesTable">
+                            <thead>
+                                <tr>
+                                    <th>Alumno</th>
+                                    <th>Nivel Académico</th>
+                                    <th>Fecha</th>
+                                    <th>Horario</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="calInscripcionesTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- MARKETING SECTION -->
+        <section id="marketing" class="content-section">
+            <div class="section-card">
+                <h3 class="section-title"><i class="fas fa-chart-line"></i> Marketing y Reportes</h3>
+                <p style="color: var(--gray); margin-bottom: 25px;">Descarga la información en diferentes formatos para análisis de ventas, comisiones y seguimiento de alumnos.</p>
+                <div class="export-options">
+                    <div class="export-card" onclick="mostrarReporte('registros')">
+                        <i class="fas fa-users"></i>
+                        <h4>Registro de Alumnos</h4>
+                        <p>Exportar todos los datos de inscripción</p>
+                    </div>
+                    <div class="export-card" onclick="mostrarReporte('ventas')">
+                        <i class="fas fa-dollar-sign"></i>
+                        <h4>Reporte de Ventas</h4>
+                        <p>Inscripciones, colegiaturas y pagos</p>
+                    </div>
+                    <div class="export-card" onclick="mostrarReporte('comisiones')">
+                        <i class="fas fa-percentage"></i>
+                        <h4>Comisiones</h4>
+                        <p>Datos para cálculo de comisiones</p>
+                    </div>
+                    <div class="export-card" onclick="mostrarReporte('presentados')">
+                        <i class="fas fa-user-check"></i>
+                        <h4>Alumnos Presentados</h4>
+                        <p>Lista de alumnos que iniciaron clases</p>
+                    </div>
+                    <div class="export-card" onclick="mostrarReporte('administrativo')">
+                        <i class="fas fa-file-alt"></i>
+                        <h4>Reporte Administrativo</h4>
+                        <p>Reporte completo para administración</p>
+                    </div>
+                </div>
+                <div class="report-preview" id="reportPreview" style="display: none;">
+                    <h4 style="color: var(--primary); margin-bottom: 15px;"><i class="fas fa-eye"></i> Vista Previa: <span id="reportTitle"></span></h4>
+                    <div class="table-container" id="reportTableContainer">
+                        <table class="data-table" id="reportTable">
+                            <thead id="reportTableHead"></thead>
+                            <tbody id="reportTableBody"></tbody>
+                        </table>
+                    </div>
+                    <div class="report-actions">
+                        <button class="btn btn-success" onclick="descargarReporte('excel')"><i class="fas fa-file-excel"></i> Descargar Excel</button>
+                        <button class="btn btn-danger" onclick="descargarReporte('pdf')"><i class="fas fa-file-pdf"></i> Descargar PDF</button>
+                        <button class="btn btn-info" onclick="descargarReporte('csv')"><i class="fas fa-file-csv"></i> Descargar CSV</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PROPUESTAS SECTION -->
+        <section id="propuestas" class="content-section">
+            <div class="section-card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px;">
+                    <h3 class="section-title" style="margin: 0;"><i class="fas fa-paper-plane"></i> Propuestas</h3>
+                    <button class="btn btn-primary" onclick="nuevaPropuesta()"><i class="fas fa-plus"></i> Nueva Propuesta</button>
+                </div>
+                <div class="registros-list" id="propuestasList" style="margin-bottom: 25px;">
+                    <h4 style="color: var(--primary); margin-bottom: 15px;"><i class="fas fa-list-ul"></i> Propuestas Generadas</h4>
+                    <div id="propuestasListContent"></div>
+                </div>
+                <form id="propuestaForm" onsubmit="generarPropuesta(event)">
+                    <input type="hidden" id="propuestaEditId">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label><i class="fas fa-user"></i> Nombre del Interesado *</label>
+                            <input type="text" id="propNombre" placeholder="Nombre completo" required>
+                        </div>
+                        <div class="form-group">
+                            <label><i class="fas fa-phone"></i> Teléfono</label>
+                            <input type="tel" id="propTelefono" placeholder="Número de teléfono">
+                        </div>
+                        <div class="form-group" style="grid-column: span 2;">
+                            <label><i class="fas fa-graduation-cap"></i> Programa de Interés *</label>
+                            <select id="propPrograma" onchange="actualizarCostosPropuesta()" required>
+                                <option value="">Selecciona un programa...</option>
+                                <!-- Se llena dinámicamente desde los programas -->
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label><i class="fas fa-tag"></i> Inscripción</label>
+                            <div class="input-group">
+                                <span class="input-group-prefix">$</span>
+                                <input type="text" id="propInscripcion" placeholder="Costo de inscripción" readonly>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label><i class="fas fa-credit-card"></i> Colegiatura</label>
+                            <div class="colegiatura-toggle">
+                                <button type="button" class="btn-toggle active" id="btnSemanal" onclick="cambiarTipoColegiatura('semanal')">Semanal</button>
+                                <button type="button" class="btn-toggle" id="btnMensual" onclick="cambiarTipoColegiatura('mensual')">Mensual</button>
+                            </div>
+                            <div class="input-group">
+                                <span class="input-group-prefix">$</span>
+                                <input type="text" id="propColegiatura" placeholder="Costo de colegiatura" readonly>
+                            </div>
+                            <input type="hidden" id="tipoColegiatura" value="semanal">
+                        </div>
+                        <div class="form-group">
+                            <label><i class="fas fa-comment-dots"></i> Medio de Envío</label>
+                            <select id="propMedio">
+                                <option value="whatsapp">WhatsApp</option>
+                                <option value="email">Email</option>
+                                <option value="otro">Otro</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div style="margin-top: 25px; text-align: center;">
+                        <button type="button" class="btn btn-secondary" onclick="limpiarFormularioPropuesta()" style="margin-right: 10px;"><i class="fas fa-eraser"></i> Limpiar</button>
+                        <button type="submit" class="btn btn-primary"><i class="fas fa-magic"></i> Generar Mensaje</button>
+                    </div>
+                </form>
+                <div class="message-preview" id="mensajePreview" style="display: none;">
+                    <h4><i class="fas fa-eye"></i> Vista Previa del Mensaje</h4>
+                    <div class="message-text" id="mensajeTexto"></div>
+                    <div style="margin-top: 20px; display: flex; gap: 15px; justify-content: center; flex-wrap: wrap;">
+                        <button class="btn btn-success" onclick="enviarWhatsApp()"><i class="fab fa-whatsapp"></i> Enviar por WhatsApp</button>
+                        <button class="btn btn-info" onclick="copiarMensaje()"><i class="fas fa-copy"></i> Copiar Mensaje</button>
+                        <button class="btn btn-primary" onclick="guardarPropuesta()"><i class="fas fa-save"></i> Guardar Propuesta</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- MODALS -->
+    <!-- Modal Ver Inscripciones (NUEVO) -->
+    <div class="modal" id="verInscripcionesModal">
+        <div class="modal-content xlarge">
+            <div class="modal-header">
+                <h3><i class="fas fa-list"></i> Inscripciones Registradas</h3>
+                <button class="modal-close" onclick="closeModal('verInscripcionesModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="inscripciones-table-modal">
+                    <table class="data-table" id="modalInscripcionesTable">
+                        <thead>
+                            <tr>
+                                <th>Nombre</th>
+                                <th>Nivel</th>
+                                <th>Programa</th>
+                                <th>Fecha</th>
+                                <th>Teléfono</th>
+                                <th>Pago</th>
+                                <th>Estado</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="modalInscripcionesTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('verInscripcionesModal')">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Programa -->
+    <div class="modal" id="programaModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-plus"></i> Agregar/Editar Programa</h3>
+                <button class="modal-close" onclick="closeModal('programaModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="programaForm">
+                    <input type="hidden" id="programaId">
+                    <div class="form-group">
+                        <label>Nombre del Programa *</label>
+                        <input type="text" id="progNombre" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Categoría *</label>
+                        <select id="progCategoria" required>
+                            <option value="primaria">Primaria/Secundaria</option>
+                            <option value="preparatoria">Preparatoria</option>
+                            <option value="bachillerato">Bachillerato</option>
+                            <option value="diplomados">Diplomados</option>
+                            <option value="licenciaturas">Licenciaturas</option>
+                            <option value="ingenierias">Ingenierías</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Duración</label>
+                        <input type="text" id="progDuracion" placeholder="Ej: 6 meses">
+                    </div>
+                    <div class="form-group">
+                        <label>Horario</label>
+                        <input type="text" id="progHorario" placeholder="Ej: Lunes a Viernes 8:30am - 10:30am">
+                    </div>
+                    <div class="form-group">
+                        <label>Inscripción ($)</label>
+                        <input type="number" id="progInscripcion" placeholder="0">
+                    </div>
+                    <div class="form-group">
+                        <label>Colegiatura</label>
+                        <input type="text" id="progColegiatura" placeholder="Ej: 250 semanal">
+                    </div>
+                    <div class="form-group">
+                        <label>Notas Adicionales</label>
+                        <textarea id="progNotas" placeholder="Libros, material digital, etc."></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('programaModal')">Cancelar</button>
+                <button class="btn btn-primary" onclick="guardarPrograma()">Guardar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Evento -->
+    <div class="modal" id="eventoModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-calendar-plus"></i> Agregar/Editar Evento</h3>
+                <button class="modal-close" onclick="closeModal('eventoModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="eventoForm">
+                    <input type="hidden" id="eventoId">
+                    <div class="form-group">
+                        <label>Título del Evento *</label>
+                        <input type="text" id="eventoTitulo" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Fecha *</label>
+                        <input type="date" id="eventoFecha" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Tipo</label>
+                        <select id="eventoTipo">
+                            <option value="inscription">Inscripción</option>
+                            <option value="course">Curso/Clase</option>
+                            <option value="document">Documentos</option>
+                            <option value="payment">Pago</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Descripción</label>
+                        <textarea id="eventoDescripcion"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('eventoModal')">Cancelar</button>
+                <button class="btn btn-primary" onclick="guardarEvento()">Guardar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Inscripción Calendario -->
+    <div class="modal" id="inscripcionCalModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-user-plus"></i> Agregar/Editar Inscripción al Calendario</h3>
+                <button class="modal-close" onclick="closeModal('inscripcionCalModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="inscripcionCalForm">
+                    <input type="hidden" id="inscCalId">
+                    <div class="form-group">
+                        <label>Nombre del Alumno *</label>
+                        <input type="text" id="inscCalNombre" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Nivel Académico *</label>
+                        <select id="inscCalNivel" required>
+                            <option value="">Selecciona nivel...</option>
+                            <!-- Se llena dinámicamente -->
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Fecha de Inicio de Clases *</label>
+                        <input type="date" id="inscCalFecha" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Horario</label>
+                        <input type="text" id="inscCalHorario" placeholder="Ej: Lunes y Miércoles 16:00-18:00">
+                    </div>
+                    <div class="form-group">
+                        <label>Programa</label>
+                        <input type="text" id="inscCalPrograma" placeholder="Nombre del programa">
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('inscripcionCalModal')">Cancelar</button>
+                <button class="btn btn-primary" onclick="guardarInscripcionCal()">Guardar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Inscripción Rápida -->
+    <div class="modal" id="inscripcionModal">
+        <div class="modal-content large">
+            <div class="modal-header">
+                <h3><i class="fas fa-file-signature"></i> Nueva Inscripción Rápida</h3>
+                <button class="modal-close" onclick="closeModal('inscripcionModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="quickInscripcionForm" onsubmit="saveQuickInscripcion(event)">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>Nombre del Alumno *</label>
+                            <input type="text" name="quickNombre" id="quickNombre" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Teléfono</label>
+                            <input type="tel" name="quickTelefono" id="quickTelefono">
+                        </div>
+                        <div class="form-group">
+                            <label>Sistema/Nivel *</label>
+                            <select name="quickNivel" id="quickNivel" required onchange="actualizarQuickProgramas()">
+                                <option value="">Selecciona...</option>
+                                <!-- Se llena dinámicamente -->
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Programa *</label>
+                            <select name="quickPrograma" id="quickPrograma" required>
+                                <option value="">Primero selecciona nivel...</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Fecha de Inicio *</label>
+                            <input type="date" name="quickFechaInicio" id="quickFechaInicio" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Pago</label>
+                            <div class="input-group">
+                                <span class="input-group-prefix">$</span>
+                                <input type="number" name="quickPago" id="quickPago" placeholder="Monto">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Horario</label>
+                            <input type="text" name="quickHorario" id="quickHorario" placeholder="Ej: Lun-Mie-Vie, 4-6">
+                        </div>
+                    </div>
+                    <div class="modal-footer" style="padding: 20px 0 0 0; border: none;">
+                        <button type="button" class="btn btn-secondary" onclick="closeModal('inscripcionModal')">Cancelar</button>
+                        <button type="submit" class="btn btn-primary">Guardar Inscripción</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Alumno -->
+    <div class="modal" id="alumnoModal">
+        <div class="modal-content large">
+            <div class="modal-header">
+                <h3><i class="fas fa-user-plus"></i> Nuevo/Editar Alumno</h3>
+                <button class="modal-close" onclick="closeModal('alumnoModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="alumnoForm" onsubmit="guardarAlumno(event)">
+                    <input type="hidden" id="alumnoEditId">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>Matrícula *</label>
+                            <input type="text" id="alumnoMatricula" required placeholder="Número de matrícula">
+                        </div>
+                        <div class="form-group">
+                            <label>Nombre Completo *</label>
+                            <input type="text" id="alumnoNombre" required placeholder="Nombre del alumno">
+                        </div>
+                        <div class="form-group">
+                            <label>Nivel Académico *</label>
+                            <select id="alumnoNivel" required>
+                                <option value="">Selecciona...</option>
+                                <!-- Se llena dinámicamente -->
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Programa *</label>
+                            <input type="text" id="alumnoPrograma" required placeholder="Programa específico">
+                        </div>
+                        <div class="form-group">
+                            <label>Teléfono</label>
+                            <input type="tel" id="alumnoTelefono" placeholder="Teléfono de contacto">
+                        </div>
+                        <div class="form-group">
+                            <label>Email</label>
+                            <input type="email" id="alumnoEmail" placeholder="Correo electrónico">
+                        </div>
+                        <div class="form-group">
+                            <label>Fecha de Inicio</label>
+                            <input type="date" id="alumnoFechaInicio">
+                        </div>
+                        <div class="form-group">
+                            <label>Estado</label>
+                            <select id="alumnoEstado">
+                                <option value="Activo">Activo</option>
+                                <option value="Inactivo">Inactivo</option>
+                                <option value="Baja">Baja</option>
+                                <option value="Egresado">Egresado</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="modal-footer" style="padding: 20px 0 0 0; border: none;">
+                        <button type="button" class="btn btn-secondary" onclick="closeModal('alumnoModal')">Cancelar</button>
+                        <button type="submit" class="btn btn-primary">Guardar Alumno</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script>
+        // ============================================
+        // VARIABLES GLOBALES Y DATOS
+        // ============================================
+        let inscripciones = JSON.parse(localStorage.getItem('inscripciones')) || [];
+        let alumnos = JSON.parse(localStorage.getItem('alumnos')) || [];
+        let documentos = JSON.parse(localStorage.getItem('documentos')) || [];
+        let programas = JSON.parse(localStorage.getItem('programas')) || [];
+        let eventos = JSON.parse(localStorage.getItem('eventos')) || [];
+        let inscripcionesCal = JSON.parse(localStorage.getItem('inscripcionesCal')) || [];
+        let propuestas = JSON.parse(localStorage.getItem('propuestas')) || [];
+        let bajas = JSON.parse(localStorage.getItem('bajas')) || [];
+
+        let currentDate = new Date();
+        let currentDateInsc = new Date();
+        let charts = {};
+        let reporteActual = null;
+        let mensajeGenerado = '';
+        let telefonoPropuesta = '';
+
+        // Mapeo de categorías a nombres de nivel
+        const categoriasANivel = {
+            'primaria': 'Primaria/Secundaria',
+            'preparatoria': 'Preparatoria Abierta',
+            'bachillerato': 'Bachillerato',
+            'diplomados': 'Diplomados',
+            'licenciaturas': 'Licenciaturas',
+            'ingenierias': 'Ingenierías'
+        };
+
+        const nivelACategoria = {
+            'Primaria': 'primaria',
+            'Secundaria': 'primaria',
+            'Primaria/Secundaria': 'primaria',
+            'Preparatoria Abierta': 'preparatoria',
+            'Bachillerato': 'bachillerato',
+            'Diplomados': 'diplomados',
+            'Licenciaturas': 'licenciaturas',
+            'Ingenierías': 'ingenierias'
+        };
+
+        // ============================================
+        // INICIALIZACIÓN
+        // ============================================
+        document.addEventListener('DOMContentLoaded', function() {
+            inicializarProgramas();
+            sincronizarNivelesConSelects();
+            updateDashboard();
+            renderProgramas();
+            renderCalendarioEscolar();
+            renderCalendarioInscripciones();
+            renderAlumnosTable();
+            renderPropuestasList();
+            renderCalInscripcionesTable();
+            renderEventosList();
+            cargarSemanas();
+            initCharts();
+            
+            const hoy = new Date().toISOString().split('T')[0];
+            document.getElementById('insFecha').value = hoy;
+            document.getElementById('docFechaRecepcion').value = hoy;
+        });
+
+        // ============================================
+        // SINCRONIZACIÓN AUTOMÁTICA DE NIVELES
+        // ============================================
+        function sincronizarNivelesConSelects() {
+            // Obtener niveles únicos de los programas guardados
+            const nivelesUnicos = [...new Set(programas.map(p => categoriasANivel[p.categoria] || p.categoria))];
+            
+            // Selects que necesitan sincronización
+            const selects = [
+                'insSistemaNivel',
+                'quickNivel', 
+                'docSistema',
+                'alumnoNivel',
+                'inscCalNivel'
+            ];
+            
+            selects.forEach(selectId => {
+                const select = document.getElementById(selectId);
+                if (select) {
+                    const valorActual = select.value;
+                    select.innerHTML = '<option value="">Selecciona...</option>';
+                    
+                    nivelesUnicos.forEach(nivel => {
+                        if (nivel) {
+                            const option = document.createElement('option');
+                            option.value = nivel;
+                            option.textContent = nivel;
+                            select.appendChild(option);
+                        }
+                    });
+                    
+                    // Restaurar valor si existe
+                    if (valorActual && [...select.options].some(o => o.value === valorActual)) {
+                        select.value = valorActual;
+                    }
+                }
+            });
+            
+            // Actualizar también el select de propuestas
+            actualizarSelectPropuestas();
+        }
+
+        function actualizarSelectPropuestas() {
+            const select = document.getElementById('propPrograma');
+            if (select) {
+                const valorActual = select.value;
+                select.innerHTML = '<option value="">Selecciona un programa...</option>';
+                
+                // Agrupar por categoría
+                const programasPorCat = {};
+                programas.forEach(p => {
+                    const catName = categoriasANivel[p.categoria] || p.categoria;
+                    if (!programasPorCat[catName]) programasPorCat[catName] = [];
+                    programasPorCat[catName].push(p);
+                });
+                
+                Object.keys(programasPorCat).forEach(categoria => {
+                    const optgroup = document.createElement('optgroup');
+                    optgroup.label = categoria;
+                    programasPorCat[categoria].forEach(p => {
+                        const option = document.createElement('option');
+                        option.value = p.nombre;
+                        option.textContent = p.nombre;
+                        option.dataset.inscripcion = p.inscripcion;
+                        option.dataset.colegiatura = p.colegiatura;
+                        optgroup.appendChild(option);
+                    });
+                    select.appendChild(optgroup);
+                });
+                
+                if (valorActual) select.value = valorActual;
+            }
+        }
+
+        function actualizarProgramasPorNivel() {
+            const nivelSeleccionado = document.getElementById('insSistemaNivel').value;
+            const selectPrograma = document.getElementById('insProgramaEspecifico');
+            
+            selectPrograma.innerHTML = '<option value="">Selecciona programa...</option>';
+            
+            if (nivelSeleccionado) {
+                // Buscar programas que correspondan a este nivel
+                const programasFiltrados = programas.filter(p => {
+                    const nivelProg = categoriasANivel[p.categoria] || p.categoria;
+                    return nivelProg === nivelSeleccionado;
+                });
+                
+                programasFiltrados.forEach(p => {
+                    const option = document.createElement('option');
+                    option.value = p.nombre;
+                    option.textContent = p.nombre;
+                    selectPrograma.appendChild(option);
+                });
+            }
+        }
+
+        function actualizarQuickProgramas() {
+            const nivelSeleccionado = document.getElementById('quickNivel').value;
+            const selectPrograma = document.getElementById('quickPrograma');
+            
+            selectPrograma.innerHTML = '<option value="">Selecciona programa...</option>';
+            
+            if (nivelSeleccionado) {
+                const programasFiltrados = programas.filter(p => {
+                    const nivelProg = categoriasANivel[p.categoria] || p.categoria;
+                    return nivelProg === nivelSeleccionado;
+                });
+                
+                programasFiltrados.forEach(p => {
+                    const option = document.createElement('option');
+                    option.value = p.nombre;
+                    option.textContent = p.nombre;
+                    selectPrograma.appendChild(option);
+                });
+            }
+        }
+
+        // ============================================
+        // PROGRAMAS - DATOS INICIALES
+        // ============================================
+        function inicializarProgramas() {
+            if (programas.length === 0) {
+                programas = [
+                    { id: 1, nombre: 'Primaria Abierta', categoria: 'primaria', duracion: '6 meses', horario: 'Viernes 9:00am - 13:00pm / Sábados 9:00am - 13:00pm', inscripcion: 500, colegiatura: '210 semanal', notas: 'Certificado gratis' },
+                    { id: 2, nombre: 'Secundaria Abierta', categoria: 'primaria', duracion: '4 meses', horario: 'Viernes 9:00am - 13:00pm / Sábados 9:00am - 13:00pm / Online: Martes y Jueves 18:00pm - 20:00pm', inscripcion: 500, colegiatura: '210 semanal', notas: 'Certificado gratis' },
+                    { id: 3, nombre: 'Preparatoria Abierta Plan 22', categoria: 'preparatoria', duracion: '1 año 6 meses', horario: 'Lunes a Viernes 8:30am - 10:30am', inscripcion: 500, colegiatura: '250 semanal', notas: 'Exámenes: $101 cada materia (22 materias). Libros digitales gratis. Certificado gratis.' },
+                    { id: 4, nombre: 'Preparatoria en 1 Solo Examen', categoria: 'preparatoria', duracion: '4 meses', horario: 'Aplicación cada 4 meses', inscripcion: 12000, colegiatura: 'Incluido', notas: 'Incluye gestoría, examen, guía de estudio y certificado. Si no pasa, puede realizarlo nuevamente sin costo.' },
+                    { id: 5, nombre: 'Bachillerato 4 Meses', categoria: 'bachillerato', duracion: '4 meses', horario: 'Jueves 16:00pm - 19:00pm / Viernes 9:00am - 12:00pm / Sábados 8:00am - 11:00am / Domingos 9:00am - 12:00am / Online: Domingos 20:00pm - 21:00pm', inscripcion: 1500, colegiatura: '380 semanal', notas: 'Certificado: $2,200. NOTA: El certificado de secundaria debe tener 2 años de antigüedad.' },
+                    { id: 6, nombre: 'Bachillerato 12 Meses', categoria: 'bachillerato', duracion: '12 meses', horario: 'Lunes, Miércoles, Viernes (3 horarios) / Ejecutivo y Online disponibles', inscripcion: 1500, colegiatura: '500 semanal', notas: 'Libro de apoyo: $450. Certificado: $2,200. Viernes son días de talleres: Inglés, Francés, Derecho, Psicología, Administración, Marketing Digital.' },
+                    { id: 7, nombre: 'Bachillerato 18 Meses', categoria: 'bachillerato', duracion: '18 meses', horario: 'Lunes, Miércoles, Viernes (3 horarios) / Ejecutivo y Online disponibles', inscripcion: 1500, colegiatura: '280 semanal', notas: 'Libro de apoyo: $450. Certificado: $2,200.' },
+                    { id: 8, nombre: 'Bachillerato 24 Meses', categoria: 'bachillerato', duracion: '24 meses', horario: 'Lunes, Miércoles, Viernes (3 horarios) / Ejecutivo y Online disponibles', inscripcion: 1500, colegiatura: '230 semanal', notas: 'Libro de apoyo: $450. Certificado: $2,200.' },
+                    { id: 9, nombre: 'Diplomado en Idioma Inglés', categoria: 'diplomados', duracion: '2 años (4 semestres)', horario: 'Lunes, Miércoles, Viernes 16:00pm - 18:00pm / Ejecutivo: Sábados 9:00am-12:00pm o 13:00-16:00 / Online: Martes y Jueves 19:00pm-21:00pm', inscripcion: 500, colegiatura: '230 semanal', notas: 'Libros: $625 cada libro (4 libros en total). Certificación TOEIC disponible. Niveles: A1, A2, B1, B2. Diploma SEP al finalizar.' },
+                    { id: 10, nombre: 'Diplomado en Informática', categoria: 'diplomados', duracion: '1 año', horario: 'Martes, Miércoles, Jueves 16:00pm - 18:00pm / Ejecutivo: Sábados 9:00am-12:00pm / Domingos 11:00am-14:00pm', inscripcion: 500, colegiatura: '230 semanal', notas: 'Diploma SEP al finalizar.' },
+                    { id: 11, nombre: 'Licenciatura en Enfermería', categoria: 'licenciaturas', duracion: '3 años', horario: 'Sábados 8:00am - 13:00pm / Domingos 8:00am - 13:00pm / Online: Acuerdo con docente', inscripcion: 2500, colegiatura: '2,100 mensual', notas: 'Reinscripción cuatrimestral: $0' },
+                    { id: 12, nombre: 'Licenciatura en Pedagogía', categoria: 'licenciaturas', duracion: '3 años', horario: 'Sábados 8:00am - 13:00pm / Domingos 8:00am - 13:00pm / Online', inscripcion: 1000, colegiatura: '1,900 mensual', notas: 'Reinscripción: $1,800 cuatrimestrales. Promoción: Colegiatura de $999 primer año.' },
+                    { id: 13, nombre: 'Licenciatura en Psicología', categoria: 'licenciaturas', duracion: '4 años', horario: 'Domingos 8:00am - 13:00pm / Online', inscripcion: 1000, colegiatura: '1,900 mensual', notas: 'Reinscripción: $1,800 cuatrimestrales. Promoción: Colegiatura de $999 primer año.' },
+                    { id: 14, nombre: 'Licenciatura en Administración', categoria: 'licenciaturas', duracion: '3 años', horario: 'Sábados 8:00am - 13:00pm / Online', inscripcion: 1000, colegiatura: '1,900 mensual', notas: 'Reinscripción: $1,800 cuatrimestrales. Promoción: Colegiatura de $999 primer año.' },
+                    { id: 15, nombre: 'Licenciatura en Contaduría', categoria: 'licenciaturas', duracion: '3 años', horario: 'Sábados 8:00am - 13:00pm / Online', inscripcion: 1000, colegiatura: '1,900 mensual', notas: 'Reinscripción: $1,800 cuatrimestrales. Promoción: Colegiatura de $999 primer año.' },
+                    { id: 16, nombre: 'Licenciatura en Criminología', categoria: 'licenciaturas', duracion: '3 años', horario: 'Domingos 8:00am - 13:00pm / Online', inscripcion: 1000, colegiatura: '1,900 mensual', notas: 'Reinscripción: $1,800 cuatrimestrales. Promoción: Colegiatura de $999 primer año.' },
+                    { id: 17, nombre: 'Licenciatura en Derecho', categoria: 'licenciaturas', duracion: '4 años', horario: 'Domingos 8:00am - 13:00pm / Online', inscripcion: 1000, colegiatura: '1,900 mensual', notas: 'Reinscripción: $1,800 cuatrimestrales. Promoción: Colegiatura de $999 primer año.' },
+                    { id: 18, nombre: 'Ingeniería Industrial', categoria: 'ingenierias', duracion: '3 años', horario: 'Domingos 8:00am - 13:00pm / Online', inscripcion: 2500, colegiatura: '2,100 mensual', notas: 'Reinscripción cuatrimestral: $0' },
+                    { id: 19, nombre: 'Ingeniería en Sistemas Computacionales', categoria: 'ingenierias', duracion: '3 años', horario: 'Domingos 8:00am - 13:00pm / Online', inscripcion: 2500, colegiatura: '2,100 mensual', notas: 'Reinscripción cuatrimestral: $0' }
+                ];
+                localStorage.setItem('programas', JSON.stringify(programas));
+            }
+        }
+
+        // ============================================
+        // NAVEGACIÓN
+        // ============================================
+        function showSection(sectionId, clickedElement) {
+            document.querySelectorAll('.content-section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            document.getElementById(sectionId).classList.add('active');
+            if (clickedElement) clickedElement.classList.add('active');
+            
+            const titles = {
+                'dashboard': '<i class="fas fa-home"></i> Dashboard',
+                'inscripcion': '<i class="fas fa-file-signature"></i> Formato de Inscripción',
+                'alumnos': '<i class="fas fa-users"></i> Alumnos',
+                'documentos': '<i class="fas fa-folder-open"></i> Recepción de Documentos',
+                'requisitos': '<i class="fas fa-clipboard-check"></i> Requisitos de Inscripción',
+                'niveles': '<i class="fas fa-layer-group"></i> Niveles Académicos',
+                'calendario-escolar': '<i class="fas fa-calendar-alt"></i> Calendario Escolar',
+                'calendario-inscripciones': '<i class="fas fa-calendar-check"></i> Calendario de Inscripciones',
+                'marketing': '<i class="fas fa-chart-line"></i> Marketing y Reportes',
+                'propuestas': '<i class="fas fa-paper-plane"></i> Propuestas'
+            };
+            document.getElementById('page-title').innerHTML = titles[sectionId];
+        }
+
+        function showTab(tabId, clickedTab) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            if (clickedTab) clickedTab.classList.add('active');
+            document.getElementById(tabId).classList.add('active');
+        }
+
+        // ============================================
+        // DASHBOARD
+        // ============================================
+        function updateDashboard() {
+            document.getElementById('totalAlumnos').textContent = alumnos.length || inscripciones.length;
+            
+            const mesActual = new Date().getMonth();
+            const anioActual = new Date().getFullYear();
+            
+            const inscripcionesMes = inscripciones.filter(i => {
+                const fecha = new Date(i.fecha || i.fechaRegistro);
+                return fecha.getMonth() === mesActual && fecha.getFullYear() === anioActual;
+            });
+            document.getElementById('inscripcionesMes').textContent = inscripcionesMes.length;
+            
+            const bajasMes = bajas.filter(b => {
+                const fecha = new Date(b.fecha);
+                return fecha.getMonth() === mesActual && fecha.getFullYear() === anioActual;
+            });
+            document.getElementById('bajasMes').textContent = bajasMes.length;
+            
+            const ingresos = inscripciones.reduce((sum, i) => sum + (parseFloat(i.pago) || parseFloat(i.quickPago) || 0), 0);
+            document.getElementById('ingresosMes').textContent = '$' + ingresos.toLocaleString();
+            
+            document.getElementById('totalProgramas').textContent = programas.length;
+            
+            const nuevosCursos = programas.filter(p => {
+                const fecha = new Date(p.fechaCreacion || Date.now());
+                return fecha.getMonth() === mesActual && fecha.getFullYear() === anioActual;
+            }).length;
+            document.getElementById('nuevosCursos').textContent = nuevosCursos;
+            
+            const tbody = document.getElementById('dashboardTableBody');
+            tbody.innerHTML = '';
+            inscripciones.slice(-5).reverse().forEach(ins => {
+                const estado = ins.estado || 'Activo';
+                const badgeClass = estado === 'Activo' ? 'badge-success' : (estado === 'Baja' ? 'badge-danger' : 'badge-warning');
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${ins.nombreAlumno || ins.quickNombre || '-'}</td>
+                        <td>${ins.programaEspecifico || ins.quickPrograma || '-'}</td>
+                        <td>${ins.fecha || ins.fechaInicio || '-'}</td>
+                        <td>${ins.telefono || ins.quickTelefono || '-'}</td>
+                        <td><span class="badge ${badgeClass}">${estado}</span></td>
+                        <td>
+                            <div class="action-btns">
+                                <button class="action-btn edit" onclick="editarInscripcion(${ins.id})"><i class="fas fa-edit"></i></button>
+                                <button class="action-btn delete" onclick="eliminarInscripcion(${ins.id})"><i class="fas fa-trash"></i></button>
+                            </div>
+                        </td>
+                    </tr>`;
+            });
+        }
+
+        // ============================================
+        // INSCRIPCIONES - CRUD COMPLETO
+        // ============================================
+        function cargarSemanas() {
+            const select = document.getElementById('insSemanaInicio');
+            if (select) {
+                select.innerHTML = '<option value="">Selecciona semana...</option>';
+                for (let i = 1; i <= 52; i++) {
+                    const option = document.createElement('option');
+                    option.value = i;
+                    option.textContent = 'Semana ' + i;
+                    select.appendChild(option);
+                }
+            }
+        }
+
+        function nuevaInscripcion() {
+            limpiarFormularioInscripcion();
+            showToast('Formulario listo para nueva inscripción', 'success');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function saveInscripcion(e) {
+            e.preventDefault();
+            const editId = document.getElementById('inscripcionEditId').value;
+            
+            const formData = new FormData(e.target);
+            const data = Object.fromEntries(formData);
+            
+            data.diasClase = Array.from(document.querySelectorAll('input[name="diasClase"]:checked')).map(cb => cb.value);
+            data.documentacion = Array.from(document.querySelectorAll('input[name="documentacion"]:checked')).map(cb => cb.value);
+            data.conceptoPago = Array.from(document.querySelectorAll('input[name="conceptoPago"]:checked')).map(cb => cb.value);
+            data.enteraste = Array.from(document.querySelectorAll('input[name="enteraste"]:checked')).map(cb => cb.value);
+            
+            if (editId) {
+                const index = inscripciones.findIndex(i => i.id === parseInt(editId));
+                data.id = parseInt(editId);
+                data.estado = inscripciones[index].estado || 'Activo';
+                data.fechaRegistro = inscripciones[index].fechaRegistro;
+                inscripciones[index] = data;
+                showToast('Inscripción actualizada correctamente', 'success');
+            } else {
+                data.id = Date.now();
+                data.estado = 'Activo';
+                data.fechaRegistro = new Date().toISOString();
+                inscripciones.push(data);
+                crearAlumnoDesdeInscripcion(data);
+                agregarInscripcionAlCalendario(data);
+                showToast('Inscripción guardada correctamente', 'success');
+            }
+            
+            localStorage.setItem('inscripciones', JSON.stringify(inscripciones));
+            limpiarFormularioInscripcion();
+            updateDashboard();
+            renderModalInscripciones();
+            renderCalendarioInscripciones();
+            renderCalInscripcionesTable();
+            updateCharts();
+        }
+
+        function crearAlumnoDesdeInscripcion(data) {
+            const alumnoExistente = alumnos.find(a => a.nombre === (data.nombreAlumno || data.quickNombre));
+            if (!alumnoExistente) {
+                const nuevoAlumno = {
+                    id: Date.now() + Math.random(),
+                    matricula: 'ENC' + Date.now().toString().slice(-6),
+                    nombre: data.nombreAlumno || data.quickNombre,
+                    nivel: data.sistemaNivel || data.quickNivel || '',
+                    programa: data.programaEspecifico || data.quickPrograma || '',
+                    telefono: data.telefono || data.quickTelefono || '',
+                    email: '',
+                    fechaInicio: data.fechaInicio || data.quickFechaInicio || '',
+                    estado: 'Activo',
+                    fechaRegistro: new Date().toISOString()
+                };
+                alumnos.push(nuevoAlumno);
+                localStorage.setItem('alumnos', JSON.stringify(alumnos));
+                renderAlumnosTable();
+            }
+        }
+
+        function agregarInscripcionAlCalendario(data) {
+            if (data.fechaInicio) {
+                const inscCal = {
+                    id: Date.now() + Math.random(),
+                    nombre: data.nombreAlumno || data.quickNombre,
+                    nivel: data.sistemaNivel || data.quickNivel || '',
+                    fecha: data.fechaInicio,
+                    horario: data.horaInicio && data.horaFin ? `${data.horaInicio} - ${data.horaFin}` : (data.quickHorario || ''),
+                    programa: data.programaEspecifico || data.quickPrograma || ''
+                };
+                inscripcionesCal.push(inscCal);
+                localStorage.setItem('inscripcionesCal', JSON.stringify(inscripcionesCal));
+            }
+        }
+
+        // Renderizar inscripciones en el modal
+        function renderModalInscripciones() {
+            const tbody = document.getElementById('modalInscripcionesTableBody');
+            if (!tbody) return;
+            
+            if (inscripciones.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; padding: 30px;"><i class="fas fa-inbox" style="font-size: 2rem; color: #cbd5e1; margin-bottom: 10px; display: block;"></i>No hay inscripciones registradas</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = '';
+            inscripciones.slice().reverse().forEach(ins => {
+                const estado = ins.estado || 'Activo';
+                const badgeClass = estado === 'Activo' ? 'badge-success' : (estado === 'Baja' ? 'badge-danger' : 'badge-warning');
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${ins.nombreAlumno || ins.quickNombre || '-'}</td>
+                        <td>${ins.sistemaNivel || ins.quickNivel || '-'}</td>
+                        <td>${ins.programaEspecifico || ins.quickPrograma || '-'}</td>
+                        <td>${ins.fecha || ins.fechaInicio || '-'}</td>
+                        <td>${ins.telefono || ins.quickTelefono || '-'}</td>
+                        <td>$${ins.pago || ins.quickPago || '0'}</td>
+                        <td><span class="badge ${badgeClass}">${estado}</span></td>
+                        <td>
+                            <div class="action-btns">
+                                <button class="action-btn view" onclick="verInscripcion(${ins.id})"><i class="fas fa-eye"></i></button>
+                                <button class="action-btn edit" onclick="editarInscripcion(${ins.id})"><i class="fas fa-edit"></i></button>
+                                <button class="action-btn delete" onclick="eliminarInscripcion(${ins.id})"><i class="fas fa-trash"></i></button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function verInscripcion(id) {
+            const ins = inscripciones.find(i => i.id === id);
+            if (ins) {
+                let detalles = `Nombre: ${ins.nombreAlumno || ins.quickNombre || 'N/A'}\n`;
+                detalles += `Nivel: ${ins.sistemaNivel || ins.quickNivel || 'N/A'}\n`;
+                detalles += `Programa: ${ins.programaEspecifico || ins.quickPrograma || 'N/A'}\n`;
+                detalles += `Teléfono: ${ins.telefono || ins.quickTelefono || 'N/A'}\n`;
+                detalles += `Fecha Inicio: ${ins.fechaInicio || ins.quickFechaInicio || 'N/A'}\n`;
+                detalles += `Horario: ${ins.horaInicio && ins.horaFin ? ins.horaInicio + ' - ' + ins.horaFin : (ins.quickHorario || 'N/A')}\n`;
+                detalles += `Pago: $${ins.pago || ins.quickPago || '0'}\n`;
+                detalles += `Estado: ${ins.estado || 'Activo'}`;
+                alert(detalles);
+            }
+        }
+
+        function editarInscripcion(id) {
+            const ins = inscripciones.find(i => i.id === id);
+            if (ins) {
+                document.getElementById('inscripcionEditId').value = id;
+                document.getElementById('insNombreAlumno').value = ins.nombreAlumno || '';
+                document.getElementById('insFecha').value = ins.fecha || '';
+                document.getElementById('insEdad').value = ins.edad || '';
+                document.getElementById('insDireccion').value = ins.direccion || '';
+                document.getElementById('insTelefono').value = ins.telefono || '';
+                document.getElementById('insFechaNacimiento').value = ins.fechaNacimiento || '';
+                document.getElementById('insNombreTutor').value = ins.nombreTutor || '';
+                document.getElementById('insTelefonoTutor').value = ins.telefonoTutor || '';
+                document.getElementById('insSistemaNivel').value = ins.sistemaNivel || '';
+                actualizarProgramasPorNivel();
+                document.getElementById('insProgramaEspecifico').value = ins.programaEspecifico || '';
+                document.getElementById('insHoraInicio').value = ins.horaInicio || '';
+                document.getElementById('insHoraFin').value = ins.horaFin || '';
+                document.getElementById('insInscripcionPago').value = ins.inscripcionPago || '';
+                document.getElementById('insColegiatura').value = ins.colegiatura || '';
+                document.getElementById('insSemanaInicio').value = ins.semanaInicio || '';
+                document.getElementById('insFechaInicio').value = ins.fechaInicio || '';
+                document.getElementById('insFechaFin').value = ins.fechaFin || '';
+                document.getElementById('insPago').value = ins.pago || '';
+                document.getElementById('insResta').value = ins.resta || '';
+                
+                document.querySelectorAll('#inscripcionForm input[type="checkbox"]').forEach(cb => cb.checked = false);
+                
+                if (ins.diasClase) {
+                    ins.diasClase.forEach(dia => {
+                        const cb = document.querySelector(`input[name="diasClase"][value="${dia}"]`);
+                        if (cb) cb.checked = true;
+                    });
+                }
+                if (ins.documentacion) {
+                    ins.documentacion.forEach(doc => {
+                        const cb = document.querySelector(`input[name="documentacion"][value="${doc}"]`);
+                        if (cb) cb.checked = true;
+                    });
+                }
+                if (ins.conceptoPago) {
+                    ins.conceptoPago.forEach(conc => {
+                        const cb = document.querySelector(`input[name="conceptoPago"][value="${conc}"]`);
+                        if (cb) cb.checked = true;
+                    });
+                }
+                if (ins.enteraste) {
+                    ins.enteraste.forEach(ent => {
+                        const cb = document.querySelector(`input[name="enteraste"][value="${ent}"]`);
+                        if (cb) cb.checked = true;
+                    });
+                }
+                if (ins.estadoCivil) {
+                    const cb = document.querySelector(`input[name="estadoCivil"][value="${ins.estadoCivil}"]`);
+                    if (cb) cb.checked = true;
+                }
+                
+                closeModal('verInscripcionesModal');
+                showToast('Editando inscripción. Realiza los cambios y guarda.', 'success');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+
+        function eliminarInscripcion(id) {
+            if (confirm('¿Estás seguro de eliminar esta inscripción?')) {
+                inscripciones = inscripciones.filter(i => i.id !== id);
+                localStorage.setItem('inscripciones', JSON.stringify(inscripciones));
+                updateDashboard();
+                renderModalInscripciones();
+                renderCalendarioInscripciones();
+                updateCharts();
+                showToast('Inscripción eliminada correctamente', 'success');
+            }
+        }
+
+        function limpiarFormularioInscripcion() {
+            document.getElementById('inscripcionForm').reset();
+            document.getElementById('inscripcionEditId').value = '';
+            document.getElementById('insFecha').value = new Date().toISOString().split('T')[0];
+            document.querySelectorAll('#inscripcionForm input[type="checkbox"]').forEach(cb => cb.checked = false);
+            document.getElementById('insProgramaEspecifico').innerHTML = '<option value="">Primero selecciona un nivel...</option>';
+        }
+
+        function saveQuickInscripcion(e) {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            const data = Object.fromEntries(formData);
+            data.id = Date.now();
+            data.estado = 'Activo';
+            data.fechaRegistro = new Date().toISOString();
+            
+            inscripciones.push(data);
+            localStorage.setItem('inscripciones', JSON.stringify(inscripciones));
+            
+            crearAlumnoDesdeInscripcion(data);
+            agregarInscripcionAlCalendario(data);
+            
+            showToast('Inscripción guardada correctamente', 'success');
+            closeModal('inscripcionModal');
+            e.target.reset();
+            updateDashboard();
+            renderModalInscripciones();
+            renderCalendarioInscripciones();
+            updateCharts();
+        }
+
+
+        // ============================================
+        // ALUMNOS - CRUD COMPLETO
+        // ============================================
+        function renderAlumnosTable() {
+            const tbody = document.getElementById('alumnosTableBody');
+            if (!tbody) return;
+            
+            if (alumnos.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 30px;"><i class="fas fa-users" style="font-size: 2rem; color: #cbd5e1; margin-bottom: 10px; display: block;"></i>No hay alumnos registrados</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = '';
+            alumnos.forEach(alumno => {
+                const badgeClass = alumno.estado === 'Activo' ? 'badge-success' : 
+                                   (alumno.estado === 'Baja' ? 'badge-danger' : 
+                                   (alumno.estado === 'Egresado' ? 'badge-primary' : 'badge-warning'));
+                
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${alumno.matricula}</td>
+                        <td>${alumno.nombre}</td>
+                        <td>${alumno.nivel}</td>
+                        <td>${alumno.programa}</td>
+                        <td>${alumno.telefono}</td>
+                        <td><span class="badge ${badgeClass}">${alumno.estado}</span></td>
+                        <td>
+                            <div class="action-btns">
+                                <button class="action-btn edit" onclick="editarAlumno(${alumno.id})"><i class="fas fa-edit"></i></button>
+                                <button class="action-btn delete" onclick="eliminarAlumno(${alumno.id})"><i class="fas fa-trash"></i></button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function guardarAlumno(e) {
+            e.preventDefault();
+            const editId = document.getElementById('alumnoEditId').value;
+            
+            const alumno = {
+                id: editId ? parseInt(editId) : Date.now(),
+                matricula: document.getElementById('alumnoMatricula').value,
+                nombre: document.getElementById('alumnoNombre').value,
+                nivel: document.getElementById('alumnoNivel').value,
+                programa: document.getElementById('alumnoPrograma').value,
+                telefono: document.getElementById('alumnoTelefono').value,
+                email: document.getElementById('alumnoEmail').value,
+                fechaInicio: document.getElementById('alumnoFechaInicio').value,
+                estado: document.getElementById('alumnoEstado').value,
+                fechaRegistro: new Date().toISOString()
+            };
+            
+            if (editId) {
+                const index = alumnos.findIndex(a => a.id === parseInt(editId));
+                alumno.fechaRegistro = alumnos[index].fechaRegistro;
+                alumnos[index] = alumno;
+                showToast('Alumno actualizado correctamente', 'success');
+            } else {
+                alumnos.push(alumno);
+                showToast('Alumno guardado correctamente', 'success');
+            }
+            
+            localStorage.setItem('alumnos', JSON.stringify(alumnos));
+            closeModal('alumnoModal');
+            document.getElementById('alumnoForm').reset();
+            document.getElementById('alumnoEditId').value = '';
+            renderAlumnosTable();
+            updateDashboard();
+        }
+
+        function editarAlumno(id) {
+            const alumno = alumnos.find(a => a.id === id);
+            if (alumno) {
+                document.getElementById('alumnoEditId').value = id;
+                document.getElementById('alumnoMatricula').value = alumno.matricula;
+                document.getElementById('alumnoNombre').value = alumno.nombre;
+                document.getElementById('alumnoNivel').value = alumno.nivel;
+                document.getElementById('alumnoPrograma').value = alumno.programa;
+                document.getElementById('alumnoTelefono').value = alumno.telefono;
+                document.getElementById('alumnoEmail').value = alumno.email;
+                document.getElementById('alumnoFechaInicio').value = alumno.fechaInicio;
+                document.getElementById('alumnoEstado').value = alumno.estado;
+                openModal('alumnoModal');
+            }
+        }
+
+        function eliminarAlumno(id) {
+            if (confirm('¿Estás seguro de eliminar este alumno?')) {
+                alumnos = alumnos.filter(a => a.id !== id);
+                localStorage.setItem('alumnos', JSON.stringify(alumnos));
+                renderAlumnosTable();
+                updateDashboard();
+                showToast('Alumno eliminado correctamente', 'success');
+            }
+        }
+
+        // ============================================
+        // DOCUMENTOS - CRUD COMPLETO
+        // ============================================
+        function nuevoDocumento() {
+            limpiarFormularioDocumentos();
+            showToast('Formulario listo para nueva recepción', 'success');
+        }
+
+        function toggleDocCheckbox(element, tipo) {
+            element.classList.toggle('checked');
+            const checkbox = element.querySelector('input[type="checkbox"]');
+            checkbox.checked = !checkbox.checked;
+            const statusSpan = element.querySelector('.doc-status');
+            statusSpan.textContent = checkbox.checked ? 'Recibido' : 'Pendiente';
+        }
+
+        function saveDocumentos(e) {
+            e.preventDefault();
+            const editId = document.getElementById('documentoEditId').value;
+            
+            const formData = new FormData(e.target);
+            const data = Object.fromEntries(formData);
+            
+            data.docsOriginales = Array.from(document.querySelectorAll('input[name="docsOriginales"]:checked')).map(cb => cb.value);
+            data.docsCopia = Array.from(document.querySelectorAll('input[name="docsCopia"]:checked')).map(cb => cb.value);
+            
+            if (editId) {
+                const index = documentos.findIndex(d => d.id === parseInt(editId));
+                data.id = parseInt(editId);
+                data.fechaRegistro = documentos[index].fechaRegistro;
+                documentos[index] = data;
+                showToast('Recepción de documentos actualizada correctamente', 'success');
+            } else {
+                data.id = Date.now();
+                data.fechaRegistro = new Date().toISOString();
+                documentos.push(data);
+                showToast('Recepción de documentos guardada correctamente', 'success');
+            }
+            
+            localStorage.setItem('documentos', JSON.stringify(documentos));
+            limpiarFormularioDocumentos();
+            renderDocumentosList();
+            renderCalendarioEscolar();
+        }
+
+        function renderDocumentosList() {
+            const container = document.getElementById('documentosListContent');
+            if (!container) return;
+            
+            if (documentos.length === 0) {
+                container.innerHTML = '<div class="empty-state"><i class="fas fa-folder-open"></i><p>No hay documentos registrados</p></div>';
+                return;
+            }
+            
+            container.innerHTML = documentos.slice().reverse().map(doc => {
+                const totalDocs = 12;
+                const recibidos = (doc.docsOriginales?.length || 0) + (doc.docsCopia?.length || 0);
+                const porcentaje = Math.round((recibidos / totalDocs) * 100);
+                
+                return `
+                    <div class="registro-item">
+                        <div class="registro-info">
+                            <div class="registro-nombre">${doc.nombreAlumno} (${doc.matricula})</div>
+                            <div class="registro-detalles">
+                                ${doc.sistema} | Recibidos: ${recibidos}/${totalDocs} (${porcentaje}%)
+                            </div>
+                        </div>
+                        <div class="action-btns">
+                            <button class="action-btn view" onclick="verDocumento(${doc.id})"><i class="fas fa-eye"></i></button>
+                            <button class="action-btn edit" onclick="editarDocumento(${doc.id})"><i class="fas fa-edit"></i></button>
+                            <button class="action-btn delete" onclick="eliminarDocumento(${doc.id})"><i class="fas fa-trash"></i></button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function verDocumento(id) {
+            const doc = documentos.find(d => d.id === id);
+            if (doc) {
+                const totalDocs = 12;
+                const recibidos = (doc.docsOriginales?.length || 0) + (doc.docsCopia?.length || 0);
+                let detalles = `Alumno: ${doc.nombreAlumno}\n`;
+                detalles += `Matrícula: ${doc.matricula}\n`;
+                detalles += `Sistema: ${doc.sistema}\n`;
+                detalles += `Documentos Recibidos: ${recibidos}/${totalDocs}\n`;
+                detalles += `Originales: ${(doc.docsOriginales || []).join(', ') || 'Ninguno'}\n`;
+                detalles += `Copias: ${(doc.docsCopia || []).join(', ') || 'Ninguno'}\n`;
+                detalles += `Observaciones: ${doc.observaciones || 'Ninguna'}`;
+                alert(detalles);
+            }
+        }
+
+        function editarDocumento(id) {
+            const doc = documentos.find(d => d.id === id);
+            if (doc) {
+                document.getElementById('documentoEditId').value = id;
+                document.getElementById('docSistema').value = doc.sistema || '';
+                document.getElementById('docFechaRecepcion').value = doc.fechaRecepcion || '';
+                document.getElementById('docMatricula').value = doc.matricula || '';
+                document.getElementById('docFechaInicio').value = doc.fechaInicio || '';
+                document.getElementById('docNombreAlumno').value = doc.nombreAlumno || '';
+                document.getElementById('docTelefono').value = doc.telefono || '';
+                document.getElementById('docTelEmergencia').value = doc.telEmergencia || '';
+                document.getElementById('docObservaciones').value = doc.observaciones || '';
+                
+                document.querySelectorAll('.docs-checklist .checkbox-item').forEach(item => {
+                    item.classList.remove('checked');
+                    item.querySelector('input[type="checkbox"]').checked = false;
+                    item.querySelector('.doc-status').textContent = 'Pendiente';
+                });
+                
+                if (doc.docsOriginales) {
+                    doc.docsOriginales.forEach(val => {
+                        const item = document.querySelector(`input[name="docsOriginales"][value="${val}"]`);
+                        if (item) {
+                            item.checked = true;
+                            const parent = item.closest('.checkbox-item');
+                            parent.classList.add('checked');
+                            parent.querySelector('.doc-status').textContent = 'Recibido';
+                        }
+                    });
+                }
+                
+                if (doc.docsCopia) {
+                    doc.docsCopia.forEach(val => {
+                        const item = document.querySelector(`input[name="docsCopia"][value="${val}"]`);
+                        if (item) {
+                            item.checked = true;
+                            const parent = item.closest('.checkbox-item');
+                            parent.classList.add('checked');
+                            parent.querySelector('.doc-status').textContent = 'Recibido';
+                        }
+                    });
+                }
+                
+                showToast('Editando documentos. Realiza los cambios y guarda.', 'success');
+                window.scrollTo({ top: document.getElementById('documentosForm').offsetTop - 100, behavior: 'smooth' });
+            }
+        }
+
+        function eliminarDocumento(id) {
+            if (confirm('¿Estás seguro de eliminar esta recepción de documentos?')) {
+                documentos = documentos.filter(d => d.id !== id);
+                localStorage.setItem('documentos', JSON.stringify(documentos));
+                renderDocumentosList();
+                renderCalendarioEscolar();
+                showToast('Documentos eliminados correctamente', 'success');
+            }
+        }
+
+        function limpiarFormularioDocumentos() {
+            document.getElementById('documentosForm').reset();
+            document.getElementById('documentoEditId').value = '';
+            document.getElementById('docFechaRecepcion').value = new Date().toISOString().split('T')[0];
+            
+            document.querySelectorAll('.docs-checklist .checkbox-item').forEach(item => {
+                item.classList.remove('checked');
+                item.querySelector('input[type="checkbox"]').checked = false;
+                item.querySelector('.doc-status').textContent = 'Pendiente';
+            });
+        }
+
+        // ============================================
+        // NIVELES ACADÉMICOS - CRUD COMPLETO CON SINCRONIZACIÓN
+        // ============================================
+        function renderProgramas() {
+            const categorias = ['primaria', 'preparatoria', 'bachillerato', 'diplomados', 'licenciaturas', 'ingenierias'];
+            categorias.forEach(cat => {
+                const grid = document.getElementById(cat + 'Grid');
+                if (!grid) return;
+                const progs = programas.filter(p => p.categoria === cat);
+                
+                if (progs.length === 0) {
+                    grid.innerHTML = '<div class="empty-state"><i class="fas fa-book"></i><p>No hay programas en esta categoría</p></div>';
+                    return;
+                }
+                
+                grid.innerHTML = progs.map(p => `
+                    <div class="program-card">
+                        <div class="program-header">
+                            <span class="program-title">${p.nombre}</span>
+                            <span class="program-type">${cat.toUpperCase()}</span>
+                        </div>
+                        <div class="program-details">
+                            <div class="program-detail"><i class="fas fa-clock"></i> <strong>Duración:</strong> ${p.duracion}</div>
+                            <div class="program-detail"><i class="fas fa-calendar"></i> <strong>Horario:</strong> ${p.horario}</div>
+                        </div>
+                        <div class="program-price-section">
+                            <div class="program-price">$${p.inscripcion.toLocaleString()} <small style="font-size: 0.9rem; color: var(--gray);">inscripción</small></div>
+                            <div class="program-colegiatura"><i class="fas fa-credit-card" style="color: var(--accent);"></i> Colegiatura: <strong>$${p.colegiatura}</strong></div>
+                        </div>
+                        ${p.notas ? `<div class="program-notas"><i class="fas fa-info-circle" style="color: var(--primary);"></i> ${p.notas}</div>` : ''}
+                        <div class="program-actions">
+                            <button class="btn btn-primary" onclick="editarPrograma(${p.id})"><i class="fas fa-edit"></i> Editar</button>
+                            <button class="btn btn-danger" onclick="eliminarPrograma(${p.id})"><i class="fas fa-trash"></i> Eliminar</button>
+                        </div>
+                    </div>
+                `).join('');
+            });
+        }
+
+        function guardarPrograma() {
+            const id = document.getElementById('programaId').value;
+            const programa = {
+                id: id ? parseInt(id) : Date.now(),
+                nombre: document.getElementById('progNombre').value,
+                categoria: document.getElementById('progCategoria').value,
+                duracion: document.getElementById('progDuracion').value,
+                horario: document.getElementById('progHorario').value,
+                inscripcion: parseFloat(document.getElementById('progInscripcion').value) || 0,
+                colegiatura: document.getElementById('progColegiatura').value,
+                notas: document.getElementById('progNotas').value,
+                fechaCreacion: new Date().toISOString()
+            };
+            if (id) {
+                const index = programas.findIndex(p => p.id === parseInt(id));
+                programa.fechaCreacion = programas[index].fechaCreacion;
+                programas[index] = programa;
+                showToast('Programa actualizado correctamente', 'success');
+            } else {
+                programas.push(programa);
+                showToast('Programa guardado correctamente', 'success');
+            }
+            localStorage.setItem('programas', JSON.stringify(programas));
+            
+            // SINCRONIZAR CON TODOS LOS SELECTS
+            sincronizarNivelesConSelects();
+            
+            closeModal('programaModal');
+            renderProgramas();
+            updateDashboard();
+            document.getElementById('programaForm').reset();
+            document.getElementById('programaId').value = '';
+        }
+
+        function editarPrograma(id) {
+            const p = programas.find(prog => prog.id === id);
+            if (p) {
+                document.getElementById('programaId').value = p.id;
+                document.getElementById('progNombre').value = p.nombre;
+                document.getElementById('progCategoria').value = p.categoria;
+                document.getElementById('progDuracion').value = p.duracion;
+                document.getElementById('progHorario').value = p.horario;
+                document.getElementById('progInscripcion').value = p.inscripcion;
+                document.getElementById('progColegiatura').value = p.colegiatura;
+                document.getElementById('progNotas').value = p.notas || '';
+                openModal('programaModal');
+            }
+        }
+
+        function eliminarPrograma(id) {
+            if (confirm('¿Estás seguro de eliminar este programa?')) {
+                programas = programas.filter(p => p.id !== id);
+                localStorage.setItem('programas', JSON.stringify(programas));
+                sincronizarNivelesConSelects();
+                renderProgramas();
+                updateDashboard();
+                showToast('Programa eliminado correctamente', 'success');
+            }
+        }
+
+        // ============================================
+        // CALENDARIO ESCOLAR - CRUD COMPLETO
+        // ============================================
+        function renderCalendarioEscolar() {
+            const year = currentDate.getFullYear();
+            const month = currentDate.getMonth();
+            document.getElementById('calEscolarMes').textContent = new Date(year, month).toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
+            
+            const firstDay = new Date(year, month, 1).getDay();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            const today = new Date();
+            
+            let html = '';
+            ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'].forEach(d => {
+                html += `<div class="calendar-day-header">${d}</div>`;
+            });
+            
+            for (let i = 0; i < firstDay; i++) {
+                html += `<div class="calendar-day other-month"></div>`;
+            }
+            
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const dayEvents = eventos.filter(e => e.fecha === dateStr);
+                const dayDocs = documentos.filter(d => d.fechaRecepcion === dateStr);
+                const isToday = today.getDate() === day && today.getMonth() === month && today.getFullYear() === year;
+                
+                html += `<div class="calendar-day ${isToday ? 'today' : ''}" onclick="mostrarEventosDelDia('${dateStr}')">
+                    <div class="calendar-day-number">${day}</div>
+                    ${dayEvents.map(e => `<div class="calendar-event ${e.tipo}" onclick="event.stopPropagation(); editarEventoDesdeCalendario(${e.id})">${e.titulo}</div>`).join('')}
+                    ${dayDocs.map(d => `<div class="calendar-event document" onclick="event.stopPropagation()">📄 ${d.nombreAlumno}</div>`).join('')}
+                </div>`;
+            }
+            
+            document.getElementById('calEscolarGrid').innerHTML = html;
+        }
+
+        function changeMonth(delta) {
+            currentDate.setMonth(currentDate.getMonth() + delta);
+            renderCalendarioEscolar();
+            renderEventosList();
+        }
+
+        function guardarEvento() {
+            const id = document.getElementById('eventoId').value;
+            const evento = {
+                id: id ? parseInt(id) : Date.now(),
+                titulo: document.getElementById('eventoTitulo').value,
+                fecha: document.getElementById('eventoFecha').value,
+                tipo: document.getElementById('eventoTipo').value,
+                descripcion: document.getElementById('eventoDescripcion').value
+            };
+            
+            if (id) {
+                const index = eventos.findIndex(e => e.id === parseInt(id));
+                eventos[index] = evento;
+                showToast('Evento actualizado correctamente', 'success');
+            } else {
+                eventos.push(evento);
+                showToast('Evento agregado correctamente', 'success');
+            }
+            
+            localStorage.setItem('eventos', JSON.stringify(eventos));
+            closeModal('eventoModal');
+            renderCalendarioEscolar();
+            renderEventosList();
+            document.getElementById('eventoForm').reset();
+            document.getElementById('eventoId').value = '';
+        }
+
+        function editarEventoDesdeCalendario(id) {
+            const evento = eventos.find(e => e.id === id);
+            if (evento) {
+                document.getElementById('eventoId').value = evento.id;
+                document.getElementById('eventoTitulo').value = evento.titulo;
+                document.getElementById('eventoFecha').value = evento.fecha;
+                document.getElementById('eventoTipo').value = evento.tipo;
+                document.getElementById('eventoDescripcion').value = evento.descripcion || '';
+                openModal('eventoModal');
+            }
+        }
+
+        function eliminarEvento(id) {
+            if (confirm('¿Estás seguro de eliminar este evento?')) {
+                eventos = eventos.filter(e => e.id !== id);
+                localStorage.setItem('eventos', JSON.stringify(eventos));
+                renderCalendarioEscolar();
+                renderEventosList();
+                showToast('Evento eliminado correctamente', 'success');
+            }
+        }
+
+        function renderEventosList() {
+            const container = document.getElementById('eventosListContainer');
+            if (!container) return;
+            
+            const year = currentDate.getFullYear();
+            const month = currentDate.getMonth();
+            const eventosMes = eventos.filter(e => {
+                const fecha = new Date(e.fecha);
+                return fecha.getFullYear() === year && fecha.getMonth() === month;
+            });
+            
+            if (eventosMes.length === 0) {
+                container.innerHTML = '<div class="empty-state"><i class="fas fa-calendar"></i><p>No hay eventos este mes</p></div>';
+                return;
+            }
+            
+            container.innerHTML = eventosMes.sort((a, b) => new Date(a.fecha) - new Date(b.fecha)).map(e => `
+                <div class="event-item ${e.tipo}">
+                    <div class="event-info">
+                        <h5>${e.titulo}</h5>
+                        <p>${new Date(e.fecha).toLocaleDateString('es-ES')} | ${e.descripcion || 'Sin descripción'}</p>
+                    </div>
+                    <div class="action-btns">
+                        <button class="action-btn edit" onclick="editarEventoDesdeCalendario(${e.id})"><i class="fas fa-edit"></i></button>
+                        <button class="action-btn delete" onclick="eliminarEvento(${e.id})"><i class="fas fa-trash"></i></button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function mostrarEventosDelDia(dateStr) {
+            const eventosDia = eventos.filter(e => e.fecha === dateStr);
+            if (eventosDia.length > 0) {
+                let mensaje = `Eventos del ${new Date(dateStr).toLocaleDateString('es-ES')}:\n\n`;
+                eventosDia.forEach(e => {
+                    mensaje += `• ${e.titulo}\n`;
+                });
+                alert(mensaje);
+            }
+        }
+
+
+        // ============================================
+        // CALENDARIO INSCRIPCIONES - CRUD COMPLETO
+        // ============================================
+        function renderCalendarioInscripciones() {
+            const year = currentDateInsc.getFullYear();
+            const month = currentDateInsc.getMonth();
+            document.getElementById('calInscripcionesMes').textContent = new Date(year, month).toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
+            
+            const firstDay = new Date(year, month, 1).getDay();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            const today = new Date();
+            
+            let html = '';
+            ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'].forEach(d => {
+                html += `<div class="calendar-day-header">${d}</div>`;
+            });
+            
+            for (let i = 0; i < firstDay; i++) {
+                html += `<div class="calendar-day other-month"></div>`;
+            }
+            
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const dayInscs = inscripcionesCal.filter(i => i.fecha === dateStr);
+                const isToday = today.getDate() === day && today.getMonth() === month && today.getFullYear() === year;
+                
+                html += `<div class="calendar-day ${isToday ? 'today' : ''}">
+                    <div class="calendar-day-number">${day}</div>
+                    ${dayInscs.map(i => `<div class="calendar-event inscription" onclick="editarInscripcionCal(${i.id})">👤 ${i.nombre}</div>`).join('')}
+                </div>`;
+            }
+            
+            document.getElementById('calInscripcionesGrid').innerHTML = html;
+        }
+
+        function changeMonthInsc(delta) {
+            currentDateInsc.setMonth(currentDateInsc.getMonth() + delta);
+            renderCalendarioInscripciones();
+        }
+
+        function guardarInscripcionCal() {
+            const id = document.getElementById('inscCalId').value;
+            const insc = {
+                id: id ? parseInt(id) : Date.now(),
+                nombre: document.getElementById('inscCalNombre').value,
+                nivel: document.getElementById('inscCalNivel').value,
+                fecha: document.getElementById('inscCalFecha').value,
+                horario: document.getElementById('inscCalHorario').value,
+                programa: document.getElementById('inscCalPrograma').value
+            };
+            
+            if (id) {
+                const index = inscripcionesCal.findIndex(i => i.id === parseInt(id));
+                inscripcionesCal[index] = insc;
+                showToast('Inscripción actualizada correctamente', 'success');
+            } else {
+                inscripcionesCal.push(insc);
+                showToast('Inscripción agregada al calendario', 'success');
+            }
+            
+            localStorage.setItem('inscripcionesCal', JSON.stringify(inscripcionesCal));
+            closeModal('inscripcionCalModal');
+            renderCalendarioInscripciones();
+            renderCalInscripcionesTable();
+            document.getElementById('inscripcionCalForm').reset();
+            document.getElementById('inscCalId').value = '';
+        }
+
+        function renderCalInscripcionesTable() {
+            const tbody = document.getElementById('calInscripcionesTableBody');
+            if (!tbody) return;
+            
+            if (inscripcionesCal.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 30px;"><i class="fas fa-calendar-check" style="font-size: 2rem; color: #cbd5e1; margin-bottom: 10px; display: block;"></i>No hay inscripciones programadas</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = '';
+            inscripcionesCal.slice().reverse().forEach(insc => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${insc.nombre}</td>
+                        <td>${insc.nivel}</td>
+                        <td>${insc.fecha}</td>
+                        <td>${insc.horario || 'No especificado'}</td>
+                        <td>
+                            <div class="action-btns">
+                                <button class="action-btn edit" onclick="editarInscripcionCal(${insc.id})"><i class="fas fa-edit"></i></button>
+                                <button class="action-btn delete" onclick="eliminarInscripcionCal(${insc.id})"><i class="fas fa-trash"></i></button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function editarInscripcionCal(id) {
+            const insc = inscripcionesCal.find(i => i.id === id);
+            if (insc) {
+                document.getElementById('inscCalId').value = insc.id;
+                document.getElementById('inscCalNombre').value = insc.nombre;
+                document.getElementById('inscCalNivel').value = insc.nivel;
+                document.getElementById('inscCalFecha').value = insc.fecha;
+                document.getElementById('inscCalHorario').value = insc.horario || '';
+                document.getElementById('inscCalPrograma').value = insc.programa || '';
+                openModal('inscripcionCalModal');
+            }
+        }
+
+        function eliminarInscripcionCal(id) {
+            if (confirm('¿Estás seguro de eliminar esta inscripción del calendario?')) {
+                inscripcionesCal = inscripcionesCal.filter(i => i.id !== id);
+                localStorage.setItem('inscripcionesCal', JSON.stringify(inscripcionesCal));
+                renderCalendarioInscripciones();
+                renderCalInscripcionesTable();
+                showToast('Inscripción eliminada del calendario', 'success');
+            }
+        }
+
+        // ============================================
+        // MARKETING Y REPORTES
+        // ============================================
+        function mostrarReporte(tipo) {
+            reporteActual = tipo;
+            const preview = document.getElementById('reportPreview');
+            const title = document.getElementById('reportTitle');
+            const thead = document.getElementById('reportTableHead');
+            const tbody = document.getElementById('reportTableBody');
+            
+            let data = [];
+            let headers = [];
+            
+            switch(tipo) {
+                case 'registros':
+                    title.textContent = 'Registro de Alumnos';
+                    headers = ['ID', 'Nombre', 'Teléfono', 'Programa', 'Nivel', 'Fecha Inicio', 'Pago', 'Estado'];
+                    data = inscripciones.map(i => ({
+                        id: i.id,
+                        nombre: i.nombreAlumno || i.quickNombre || '-',
+                        telefono: i.telefono || i.quickTelefono || '-',
+                        programa: i.programaEspecifico || i.quickPrograma || '-',
+                        nivel: i.sistemaNivel || i.quickNivel || '-',
+                        fechaInicio: i.fechaInicio || i.quickFechaInicio || '-',
+                        pago: '$' + (i.pago || i.quickPago || '0'),
+                        estado: i.estado || 'Activo'
+                    }));
+                    break;
+                case 'ventas':
+                    title.textContent = 'Reporte de Ventas';
+                    headers = ['Fecha', 'Nombre', 'Concepto', 'Inscripción', 'Colegiatura', 'Total Pagado', 'Resta'];
+                    data = inscripciones.map(i => ({
+                        fecha: i.fecha || '-',
+                        nombre: i.nombreAlumno || i.quickNombre || '-',
+                        concepto: (i.conceptoPago || ['Inscripción']).join(', '),
+                        inscripcion: '$' + (i.inscripcionPago || '0'),
+                        colegiatura: '$' + (i.colegiatura || '0'),
+                        totalPagado: '$' + (i.pago || i.quickPago || '0'),
+                        resta: '$' + (i.resta || '0')
+                    }));
+                    break;
+                case 'comisiones':
+                    title.textContent = 'Comisiones';
+                    headers = ['Asesor', 'Alumno', 'Teléfono', 'Programa', 'Nivel', 'Inicio', 'Inscripción', 'Colegiatura', 'Pago Total'];
+                    data = inscripciones.map(i => ({
+                        asesor: 'MARCO ANTONIO GALVEZ ESTRADA',
+                        alumno: i.nombreAlumno || i.quickNombre || '-',
+                        telefono: i.telefono || i.quickTelefono || '-',
+                        programa: i.programaEspecifico || i.quickPrograma || '-',
+                        nivel: i.sistemaNivel || i.quickNivel || '-',
+                        inicio: i.fechaInicio || i.quickFechaInicio || '-',
+                        inscripcion: '$' + (i.inscripcionPago || '0'),
+                        colegiatura: '$' + (i.colegiatura || '0'),
+                        pagoTotal: '$' + (i.pago || i.quickPago || '0')
+                    }));
+                    break;
+                case 'presentados':
+                    title.textContent = 'Alumnos Presentados';
+                    headers = ['Nombre', 'Teléfono', 'Programa', 'Nivel', 'Horario', 'Inicio', 'Pago'];
+                    data = inscripciones.filter(i => i.fechaInicio || i.quickFechaInicio).map(i => ({
+                        nombre: i.nombreAlumno || i.quickNombre || '-',
+                        telefono: i.telefono || i.quickTelefono || '-',
+                        programa: i.programaEspecifico || i.quickPrograma || '-',
+                        nivel: i.sistemaNivel || i.quickNivel || '-',
+                        horario: i.horaInicio && i.horaFin ? `${i.horaInicio} - ${i.horaFin}` : (i.quickHorario || '-'),
+                        inicio: i.fechaInicio || i.quickFechaInicio || '-',
+                        pago: '$' + (i.pago || i.quickPago || '0')
+                    }));
+                    break;
+                case 'administrativo':
+                    title.textContent = 'Reporte Administrativo';
+                    headers = ['ID', 'Fecha Registro', 'Nombre', 'Nivel', 'Programa', 'Teléfono', 'Dirección', 'Pago', 'Estado'];
+                    data = inscripciones.map(i => ({
+                        id: i.id,
+                        fechaRegistro: i.fechaRegistro ? new Date(i.fechaRegistro).toLocaleDateString() : '-',
+                        nombre: i.nombreAlumno || i.quickNombre || '-',
+                        nivel: i.sistemaNivel || i.quickNivel || '-',
+                        programa: i.programaEspecifico || i.quickPrograma || '-',
+                        telefono: i.telefono || i.quickTelefono || '-',
+                        direccion: i.direccion || '-',
+                        pago: '$' + (i.pago || i.quickPago || '0'),
+                        estado: i.estado || 'Activo'
+                    }));
+                    break;
+            }
+            
+            thead.innerHTML = '<tr>' + headers.map(h => `<th>${h}</th>`).join('') + '</tr>';
+            tbody.innerHTML = data.map(row => 
+                '<tr>' + Object.values(row).map(v => `<td>${v}</td>`).join('') + '</tr>'
+            ).join('');
+            
+            preview.style.display = 'block';
+            preview.dataset.data = JSON.stringify(data);
+            preview.dataset.headers = JSON.stringify(headers);
+            preview.dataset.filename = title.textContent;
+        }
+
+        function descargarReporte(formato) {
+            const preview = document.getElementById('reportPreview');
+            const data = JSON.parse(preview.dataset.data || '[]');
+            const headers = JSON.parse(preview.dataset.headers || '[]');
+            const filename = preview.dataset.filename || 'Reporte';
+            
+            if (data.length === 0) {
+                showToast('No hay datos para exportar', 'error');
+                return;
+            }
+            
+            switch(formato) {
+                case 'excel':
+                    const ws = XLSX.utils.json_to_sheet(data);
+                    const wb = XLSX.utils.book_new();
+                    XLSX.utils.book_append_sheet(wb, ws, 'Datos');
+                    XLSX.writeFile(wb, `${filename}_ENCIP.xlsx`);
+                    showToast('Archivo Excel descargado correctamente', 'success');
+                    break;
+                case 'csv':
+                    const csvContent = [
+                        headers.join(','),
+                        ...data.map(row => Object.values(row).map(v => `"${v}"`).join(','))
+                    ].join('\n');
+                    const csvBlob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+                    const csvLink = document.createElement('a');
+                    csvLink.href = URL.createObjectURL(csvBlob);
+                    csvLink.download = `${filename}_ENCIP.csv`;
+                    csvLink.click();
+                    showToast('Archivo CSV descargado correctamente', 'success');
+                    break;
+                case 'pdf':
+                    const printWindow = window.open('', '_blank');
+                    printWindow.document.write(`
+                        <html>
+                        <head><title>${filename}</title>
+                        <style>
+                            body { font-family: Arial, sans-serif; padding: 20px; }
+                            h1 { color: #1e3a8a; }
+                            table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+                            th { background: #1e3a8a; color: white; padding: 10px; text-align: left; }
+                            td { padding: 8px; border-bottom: 1px solid #ddd; }
+                            tr:nth-child(even) { background: #f8fafc; }
+                        </style>
+                        </head>
+                        <body>
+                            <h1>${filename} - Instituto Universitario ENCIP</h1>
+                            <p>Fecha: ${new Date().toLocaleDateString()}</p>
+                            <table>
+                                <thead><tr>${headers.map(h => `<th>${h}</th>`).join('')}</tr></thead>
+                                <tbody>
+                                    ${data.map(row => '<tr>' + Object.values(row).map(v => `<td>${v}</td>`).join('') + '</tr>').join('')}
+                                </tbody>
+                            </table>
+                        </body>
+                        </html>
+                    `);
+                    printWindow.document.close();
+                    printWindow.print();
+                    showToast('PDF generado. Usa "Guardar como PDF" en el diálogo de impresión.', 'success');
+                    break;
+            }
+        }
+
+        // ============================================
+        // PROPUESTAS - CRUD COMPLETO
+        // ============================================
+        function nuevaPropuesta() {
+            limpiarFormularioPropuesta();
+            showToast('Formulario listo para nueva propuesta', 'success');
+        }
+
+        function cambiarTipoColegiatura(tipo) {
+            document.getElementById('tipoColegiatura').value = tipo;
+            document.getElementById('btnSemanal').classList.toggle('active', tipo === 'semanal');
+            document.getElementById('btnMensual').classList.toggle('active', tipo === 'mensual');
+            actualizarCostosPropuesta();
+        }
+
+        function actualizarCostosPropuesta() {
+            const programaNombre = document.getElementById('propPrograma').value;
+            const tipo = document.getElementById('tipoColegiatura').value;
+            
+            const programa = programas.find(p => p.nombre === programaNombre);
+            
+            if (programa) {
+                document.getElementById('propInscripcion').value = '$' + programa.inscripcion.toLocaleString();
+                
+                // Extraer el monto numérico de la colegiatura (ej: "250 semanal" -> 250)
+                const colegiaturaMatch = programa.colegiatura.match(/[\d,]+/);
+                const colegiaturaNum = colegiaturaMatch ? parseFloat(colegiaturaMatch[0].replace(',', '')) : 0;
+                
+                if (tipo === 'semanal') {
+                    document.getElementById('propColegiatura').value = colegiaturaNum > 0 ? 
+                        '$' + colegiaturaNum.toLocaleString() + ' semanal' : programa.colegiatura;
+                } else {
+                    // Calcular mensual aproximado (semanal * 4)
+                    const mensual = colegiaturaNum * 4;
+                    document.getElementById('propColegiatura').value = mensual > 0 ? 
+                        '$' + mensual.toLocaleString() + ' mensual' : programa.colegiatura;
+                }
+            }
+        }
+
+        function generarPropuesta(e) {
+            e.preventDefault();
+            const nombre = document.getElementById('propNombre').value;
+            const telefono = document.getElementById('propTelefono').value;
+            const programa = document.getElementById('propPrograma').value;
+            const inscripcion = document.getElementById('propInscripcion').value;
+            const colegiatura = document.getElementById('propColegiatura').value;
+            
+            telefonoPropuesta = telefono;
+            
+            mensajeGenerado = `Hola, Buen Día, ${nombre}\n\n`;
+            mensajeGenerado += `Nos complace su interés en el ${programa}.\n\n`;
+            mensajeGenerado += `Le compartimos la información de costos:\n`;
+            mensajeGenerado += `• Inscripción: ${inscripcion}\n`;
+            mensajeGenerado += `• Colegiatura: ${colegiatura}\n\n`;
+            mensajeGenerado += `Sin más por el momento, será un gusto poder contar con su inscripción para formar parte de nuestra institución.\n\n`;
+            mensajeGenerado += `Cordialmente,\n`;
+            mensajeGenerado += `Marco Galvez\n`;
+            mensajeGenerado += `Asesor Educativo\n`;
+            mensajeGenerado += `Instituto Universitario ENCIP\n`;
+            mensajeGenerado += `Tel: 55 2268 5235`;
+            
+            document.getElementById('mensajeTexto').textContent = mensajeGenerado;
+            document.getElementById('mensajePreview').style.display = 'block';
+        }
+
+        function guardarPropuesta() {
+            const editId = document.getElementById('propuestaEditId').value;
+            const propuesta = {
+                id: editId ? parseInt(editId) : Date.now(),
+                nombre: document.getElementById('propNombre').value,
+                telefono: document.getElementById('propTelefono').value,
+                programa: document.getElementById('propPrograma').value,
+                inscripcion: document.getElementById('propInscripcion').value,
+                colegiatura: document.getElementById('propColegiatura').value,
+                tipoColegiatura: document.getElementById('tipoColegiatura').value,
+                mensaje: mensajeGenerado,
+                fecha: new Date().toISOString(),
+                estado: 'Pendiente'
+            };
+            
+            if (editId) {
+                const index = propuestas.findIndex(p => p.id === parseInt(editId));
+                propuestas[index] = propuesta;
+                showToast('Propuesta actualizada correctamente', 'success');
+            } else {
+                propuestas.push(propuesta);
+                showToast('Propuesta guardada correctamente', 'success');
+            }
+            
+            localStorage.setItem('propuestas', JSON.stringify(propuestas));
+            renderPropuestasList();
+            limpiarFormularioPropuesta();
+        }
+
+        function renderPropuestasList() {
+            const container = document.getElementById('propuestasListContent');
+            if (!container) return;
+            
+            if (propuestas.length === 0) {
+                container.innerHTML = '<div class="empty-state"><i class="fas fa-paper-plane"></i><p>No hay propuestas generadas</p></div>';
+                return;
+            }
+            
+            container.innerHTML = propuestas.slice().reverse().map(prop => {
+                const badgeClass = prop.estado === 'Enviada' ? 'badge-success' : 
+                                   (prop.estado === 'Aceptada' ? 'badge-primary' : 'badge-warning');
+                return `
+                    <div class="registro-item">
+                        <div class="registro-info">
+                            <div class="registro-nombre">${prop.nombre} - ${prop.programa}</div>
+                            <div class="registro-detalles">
+                                ${prop.inscripcion} | ${prop.colegiatura} | ${new Date(prop.fecha).toLocaleDateString()}
+                            </div>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <span class="badge ${badgeClass}">${prop.estado}</span>
+                            <div class="action-btns">
+                                <button class="action-btn view" onclick="verPropuesta(${prop.id})"><i class="fas fa-eye"></i></button>
+                                <button class="action-btn edit" onclick="editarPropuesta(${prop.id})"><i class="fas fa-edit"></i></button>
+                                <button class="action-btn delete" onclick="eliminarPropuesta(${prop.id})"><i class="fas fa-trash"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function verPropuesta(id) {
+            const prop = propuestas.find(p => p.id === id);
+            if (prop) {
+                document.getElementById('mensajeTexto').textContent = prop.mensaje;
+                document.getElementById('mensajePreview').style.display = 'block';
+                telefonoPropuesta = prop.telefono;
+                mensajeGenerado = prop.mensaje;
+            }
+        }
+
+        function editarPropuesta(id) {
+            const prop = propuestas.find(p => p.id === id);
+            if (prop) {
+                document.getElementById('propuestaEditId').value = id;
+                document.getElementById('propNombre').value = prop.nombre;
+                document.getElementById('propTelefono').value = prop.telefono;
+                document.getElementById('propPrograma').value = prop.programa;
+                document.getElementById('propInscripcion').value = prop.inscripcion;
+                document.getElementById('propColegiatura').value = prop.colegiatura;
+                document.getElementById('tipoColegiatura').value = prop.tipoColegiatura || 'semanal';
+                cambiarTipoColegiatura(prop.tipoColegiatura || 'semanal');
+                showToast('Editando propuesta. Realiza los cambios y guarda.', 'success');
+                window.scrollTo({ top: document.getElementById('propuestaForm').offsetTop - 100, behavior: 'smooth' });
+            }
+        }
+
+        function eliminarPropuesta(id) {
+            if (confirm('¿Estás seguro de eliminar esta propuesta?')) {
+                propuestas = propuestas.filter(p => p.id !== id);
+                localStorage.setItem('propuestas', JSON.stringify(propuestas));
+                renderPropuestasList();
+                showToast('Propuesta eliminada correctamente', 'success');
+            }
+        }
+
+        function enviarWhatsApp() {
+            if (telefonoPropuesta) {
+                const telefonoLimpio = telefonoPropuesta.replace(/\D/g, '');
+                const url = `https://wa.me/52${telefonoLimpio}?text=${encodeURIComponent(mensajeGenerado)}`;
+                window.open(url, '_blank');
+            } else {
+                showToast('Ingrese un número de teléfono', 'error');
+            }
+        }
+
+        function copiarMensaje() {
+            navigator.clipboard.writeText(mensajeGenerado).then(() => {
+                showToast('Mensaje copiado al portapapeles', 'success');
+            });
+        }
+
+        function limpiarFormularioPropuesta() {
+            document.getElementById('propuestaForm').reset();
+            document.getElementById('propuestaEditId').value = '';
+            document.getElementById('mensajePreview').style.display = 'none';
+            document.getElementById('propInscripcion').value = '';
+            document.getElementById('propColegiatura').value = '';
+            cambiarTipoColegiatura('semanal');
+        }
+
+
+        // ============================================
+        // GRÁFICAS
+        // ============================================
+        function initCharts() {
+            const meses = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+            const mesActual = new Date().getMonth();
+            const labels6Meses = [];
+            for (let i = 5; i >= 0; i--) {
+                const idx = (mesActual - i + 12) % 12;
+                labels6Meses.push(meses[idx]);
+            }
+            
+            const inscripcionesPorMes = [12, 19, 15, 22, 28, inscripciones.length > 0 ? inscripciones.length : 5];
+            const bajasPorMes = [2, 3, 1, 4, 2, bajas.length];
+            
+            const ctx1 = document.getElementById('chartInscripcionesBajas');
+            if (ctx1) {
+                charts.inscripcionesBajas = new Chart(ctx1, {
+                    type: 'bar',
+                    data: {
+                        labels: labels6Meses,
+                        datasets: [{
+                            label: 'Inscripciones',
+                            data: inscripcionesPorMes,
+                            backgroundColor: 'rgba(59, 130, 246, 0.8)',
+                            borderColor: 'rgba(59, 130, 246, 1)',
+                            borderWidth: 2
+                        }, {
+                            label: 'Bajas',
+                            data: bajasPorMes,
+                            backgroundColor: 'rgba(239, 68, 68, 0.8)',
+                            borderColor: 'rgba(239, 68, 68, 1)',
+                            borderWidth: 2
+                        }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top' } }, scales: { y: { beginAtZero: true } } }
+                });
+            }
+            
+            const ctx2 = document.getElementById('chartProgramas');
+            if (ctx2) {
+                const programasCount = {};
+                inscripciones.forEach(i => {
+                    const prog = i.programaEspecifico || i.quickPrograma || i.sistemaNivel || 'Otro';
+                    programasCount[prog] = (programasCount[prog] || 0) + 1;
+                });
+                const labels = Object.keys(programasCount).slice(0, 6);
+                const data = Object.values(programasCount).slice(0, 6);
+                if (labels.length === 0) {
+                    labels.push('Sin datos');
+                    data.push(1);
+                }
+                charts.programas = new Chart(ctx2, {
+                    type: 'doughnut',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            data: data,
+                            backgroundColor: ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4']
+                        }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right' } } }
+                });
+            }
+            
+            const ctx3 = document.getElementById('chartIngresos');
+            if (ctx3) {
+                const ingresos = inscripciones.reduce((sum, i) => sum + (parseFloat(i.pago) || parseFloat(i.quickPago) || 0), 0);
+                charts.ingresos = new Chart(ctx3, {
+                    type: 'line',
+                    data: {
+                        labels: labels6Meses,
+                        datasets: [{
+                            label: 'Ingresos ($)',
+                            data: [15000, 22000, 18000, 28000, 35000, ingresos],
+                            borderColor: 'rgba(16, 185, 129, 1)',
+                            backgroundColor: 'rgba(16, 185, 129, 0.2)',
+                            fill: true,
+                            tension: 0.4
+                        }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top' } }, scales: { y: { beginAtZero: true } } }
+                });
+            }
+            
+            const ctx4 = document.getElementById('chartComparativa');
+            if (ctx4) {
+                charts.comparativa = new Chart(ctx4, {
+                    type: 'line',
+                    data: {
+                        labels: meses,
+                        datasets: [{
+                            label: '2025',
+                            data: [45, 52, 48, 61, 55, 67, 72, 58, 63, 70, 75, 80],
+                            borderColor: 'rgba(139, 92, 246, 1)',
+                            backgroundColor: 'rgba(139, 92, 246, 0.1)',
+                            fill: true,
+                            tension: 0.4
+                        }, {
+                            label: '2026',
+                            data: [50, 55, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                            borderColor: 'rgba(6, 182, 212, 1)',
+                            backgroundColor: 'rgba(6, 182, 212, 0.1)',
+                            fill: true,
+                            tension: 0.4
+                        }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top' } }, scales: { y: { beginAtZero: true } } }
+                });
+            }
+        }
+
+        function updateCharts() {
+            if (charts.programas) {
+                const programasCount = {};
+                inscripciones.forEach(i => {
+                    const prog = i.programaEspecifico || i.quickPrograma || i.sistemaNivel || 'Otro';
+                    programasCount[prog] = (programasCount[prog] || 0) + 1;
+                });
+                const labels = Object.keys(programasCount).slice(0, 6);
+                const data = Object.values(programasCount).slice(0, 6);
+                if (labels.length === 0) {
+                    labels.push('Sin datos');
+                    data.push(1);
+                }
+                charts.programas.data.labels = labels;
+                charts.programas.data.datasets[0].data = data;
+                charts.programas.update();
+            }
+        }
+
+        // ============================================
+        // UTILIDADES
+        // ============================================
+        function openModal(modalId) {
+            document.getElementById(modalId).classList.add('active');
+            // Si es el modal de ver inscripciones, renderizar la tabla
+            if (modalId === 'verInscripcionesModal') {
+                renderModalInscripciones();
+            }
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('active');
+        }
+
+        function showToast(message, type) {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.innerHTML = `<i class="fas fa-${type === 'success' ? 'check-circle' : 'exclamation-circle'}"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        }
+
+        function searchGlobal() {
+            const query = document.getElementById('globalSearch').value.toLowerCase();
+            
+            const results = inscripciones.filter(i => 
+                (i.nombreAlumno || i.quickNombre || '').toLowerCase().includes(query) || 
+                (i.telefono || i.quickTelefono || '').includes(query) || 
+                (i.programaEspecifico || i.quickPrograma || i.sistemaNivel || '').toLowerCase().includes(query)
+            );
+            
+            if (results.length > 0 && query.length > 0) {
+                const tbody = document.getElementById('dashboardTableBody');
+                tbody.innerHTML = '';
+                results.forEach(ins => {
+                    const estado = ins.estado || 'Activo';
+                    const badgeClass = estado === 'Activo' ? 'badge-success' : (estado === 'Baja' ? 'badge-danger' : 'badge-warning');
+                    tbody.innerHTML += `
+                        <tr>
+                            <td>${ins.nombreAlumno || ins.quickNombre || '-'}</td>
+                            <td>${ins.programaEspecifico || ins.quickPrograma || '-'}</td>
+                            <td>${ins.fecha || ins.fechaInicio || '-'}</td>
+                            <td>${ins.telefono || ins.quickTelefono || '-'}</td>
+                            <td><span class="badge ${badgeClass}">${estado}</span></td>
+                            <td>
+                                <div class="action-btns">
+                                    <button class="action-btn edit" onclick="editarInscripcion(${ins.id})"><i class="fas fa-edit"></i></button>
+                                    <button class="action-btn delete" onclick="eliminarInscripcion(${ins.id})"><i class="fas fa-trash"></i></button>
+                                </div>
+                            </td>
+                        </tr>`;
+                });
+                showSection('dashboard', document.querySelector('.nav-item'));
+            } else if (query.length === 0) {
+                updateDashboard();
+            }
+        }
+
+        window.onclick = function(event) {
+            if (event.target.classList.contains('modal')) {
+                event.target.classList.remove('active');
+            }
+        }
+    </script>
+</body>
+</html>
